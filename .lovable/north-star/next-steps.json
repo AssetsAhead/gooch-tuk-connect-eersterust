@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "run_id": "01a2c29f-0ed3-7107-bd5a-f285b703e5f9",
+  "refreshed_at": "2026-12-29T16:27:38.408220901Z",
+  "nudged_at": "2026-12-29T16:25:32.819Z",
+  "title": "Next steps to safe, quick tuk-tuk rides",
+  "period": "22 to 29 December 2026",
+  "window": {
+    "from": "2026-12-22",
+    "to": "2026-12-29",
+    "visits": 77
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "let-drivers-accept-and-finish-rides",
+      "lane": "required",
+      "title": "Let drivers accept and finish the rides passengers request",
+      "status": "open",
+      "problem": "Drivers can't take a ride from request to Complete Trip",
+      "cause": "A ride sent to an online driver shows REQUESTED with no button to take it, and Accept on an open request fails, so Start Trip and Complete Trip never show.",
+      "kind": "change",
+      "source": "code",
+      "target": {
+        "metric": "Rides completed each week",
+        "window_days": 14
+      },
+      "cta": "Fix how drivers take rides",
+      "change": "Add Accept to rides sent to a driver and fix Accept on open ones, so drivers can finish trips.",
+      "message": "Let drivers accept and finish the rides passengers request: right now a ride sent to a driver has no button to take it, and Accept on an open request fails, so no trip can reach Complete Trip. Step let-drivers-accept-and-finish-rides in .lovable/north-star/next-steps.json.",
+      "context": "Found by walking the flow in the code, no visit reached it. Passenger requests (src/components/hailing/QuickHailButton.tsx, src/components/hailing/SmartHailCard.tsx) assign the first online driver's account id at once with status requested. The driver's current ride (src/hooks/useRealTimeTracking.tsx, shown in src/components/dashboards/DriverDashboard.tsx) only offers Start Trip when the status is accepted and Complete Trip when in progress, so an assigned requested ride has no action. Open requests (src/components/driver/IncomingRideRequests.tsx) are accepted with the driver's profile record id, while a ride's driver must be an account id and the current-ride lookup uses the account id, so Accept either fails or the ride never shows as the driver's. Also refresh the driver's current ride when a ride is assigned to them. The fix reaches commuters only once the app is published again; the published app is behind the code since 2026-10-13."
+    },
+    {
+      "id": "send-ride-request-from-hail-now",
+      "lane": "polish",
+      "title": "Make Hail now send a ride request to drivers",
+      "status": "open",
+      "problem": "Commuters who press Hail now get no tuk-tuk",
+      "cause": "Hail now keeps the pickup and drop-off on the phone and opens the Find a ride page, so no driver ever hears about the ride.",
+      "kind": "change",
+      "source": "code",
+      "target": {
+        "metric": "Rides completed each week",
+        "window_days": 14
+      },
+      "cta": "Make Hail now send a ride",
+      "change": "Have Hail now sign the commuter in if needed, then send their pickup and drop-off to drivers.",
+      "message": "Make Hail now on the Get a tuk-tuk screen send a real ride request with the chosen pickup and drop-off, signing the commuter in first if needed: today it only opens the Find a ride page. Step send-ride-request-from-hail-now in .lovable/north-star/next-steps.json.",
+      "journey_step": "Ride or hail page",
+      "context": "src/pages/QuickHail.tsx: the Hail now button stores the picked places in the browser session and navigates to /ride (src/pages/RideGuest.tsx), which never reads them and only shows waiting vehicles, a fare estimate and a sign-in link. Reuse the request the passenger dashboard sends (src/components/hailing/SmartHailCard.tsx) once the driver side works (step let-drivers-accept-and-finish-rides). Keep cash payment and the no-account Find a ride page, as the project's memory asks. 0 of 77 visits from 2026-12-22 to 2026-12-29 opened /hail or /ride."
+    },
+    {
+      "id": "add-get-a-ride-button-home",
+      "lane": "drop-off",
+      "title": "Add a Get a ride button to the home page",
+      "status": "open",
+      "why": "0 of 77 visits this week opened the ride or hail pages, while 16 opened the home page.",
+      "problem": "Commuters on the home page find no way to get a ride",
+      "cause": "The home page offers Login, Join Pilot, Investors, Business, Safety and News, and the Passenger card leads to sign-in, so no one reaches the ride screens.",
+      "kind": "change",
+      "source": "user-behavior",
+      "target": {
+        "metric": "Rides completed each week",
+        "window_days": 14
+      },
+      "cta": "Add a Get a ride button",
+      "change": "Put a big Get a ride button first on the home page that opens the pickup and drop-off screen.",
+      "message": "Add a big Get a ride button as the first thing on the home page, opening the Get a tuk-tuk screen: 0 of 77 visits this week reached the ride pages, and 16 opened the home page. Step add-get-a-ride-button-home in .lovable/north-star/next-steps.json.",
+      "journey_step": "Ride or hail page",
+      "context": "Visits 2026-12-22 to 2026-12-29: 77 human visits (1 automated left out), 16 opened /, 0 opened /hail or /ride; most visits opened one page each, 75 of 77 direct. src/pages/Index.tsx links to /auth, /passenger-recruitment, /investor, /business-portal, /community-safety and /community-announcements, and every role card goes to /auth/<role>; nothing links to /hail or /ride. The floating hail button (src/components/hailing/FloatingHailFAB.tsx) is hidden on the home page and for anyone signed out. Do this after send-ride-request-from-hail-now so the button leads somewhere that works. The project's memory says not to use the word 'Rank' in new text."
+    },
+    {
+      "id": "run-deep-security-scan",
+      "lane": "launch",
+      "title": "Run a deep security check of riders' and drivers' trips",
+      "status": "open",
+      "problem": "No one has checked who can see riders' trips and locations",
+      "cause": "The app signs in passengers, drivers and owners and keeps their trips and locations, and it has never had a deep security check.",
+      "kind": "change",
+      "source": "security-scan",
+      "cta": "Run a security check",
+      "change": "Run a deep check of who can see or change trips, locations and accounts, then close what it finds.",
+      "message": "Run a deep security scan of the app to check whether visitors can see or change other people's trips, locations or accounts. Step run-deep-security-scan in .lovable/north-star/next-steps.json.",
+      "context": "Last deep security scan: never. The app signs people in by role and saves rides, live locations and verification details. Ranked after the ride-flow fixes the review found."
+    }
+  ]
+}
