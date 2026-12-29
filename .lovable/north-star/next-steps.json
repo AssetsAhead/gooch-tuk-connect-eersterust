@@ -16,19 +16,14 @@
       "id": "let-drivers-accept-and-finish-rides",
       "lane": "required",
       "title": "Let drivers accept and finish the rides passengers request",
-      "status": "open",
-      "problem": "Drivers can't take a ride from request to Complete Trip",
-      "cause": "A ride sent to an online driver shows REQUESTED with no button to take it, and Accept on an open request fails, so Start Trip and Complete Trip never show.",
+      "status": "done",
+      "date": "2026-12-29",
       "kind": "change",
       "source": "code",
       "target": {
         "metric": "Rides completed each week",
         "window_days": 14
-      },
-      "cta": "Fix how drivers take rides",
-      "change": "Add Accept to rides sent to a driver and fix Accept on open ones, so drivers can finish trips.",
-      "message": "Let drivers accept and finish the rides passengers request: right now a ride sent to a driver has no button to take it, and Accept on an open request fails, so no trip can reach Complete Trip. Step let-drivers-accept-and-finish-rides in .lovable/north-star/next-steps.json.",
-      "context": "Found by walking the flow in the code, no visit reached it. Passenger requests (src/components/hailing/QuickHailButton.tsx, src/components/hailing/SmartHailCard.tsx) assign the first online driver's account id at once with status requested. The driver's current ride (src/hooks/useRealTimeTracking.tsx, shown in src/components/dashboards/DriverDashboard.tsx) only offers Start Trip when the status is accepted and Complete Trip when in progress, so an assigned requested ride has no action. Open requests (src/components/driver/IncomingRideRequests.tsx) are accepted with the driver's profile record id, while a ride's driver must be an account id and the current-ride lookup uses the account id, so Accept either fails or the ride never shows as the driver's. Also refresh the driver's current ride when a ride is assigned to them. The fix reaches commuters only once the app is published again; the published app is behind the code since 2026-10-13."
+      }
     },
     {
       "id": "send-ride-request-from-hail-now",

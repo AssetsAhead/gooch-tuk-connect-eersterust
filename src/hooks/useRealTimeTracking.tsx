@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { ACTIVE_RIDE_STATUSES, isActiveRideStatus } from '@/lib/rideFlow';
 
 interface RideUpdate {
   id: string;
@@ -30,33 +31,57 @@ export const useRealTimeTracking = (userId?: string, userType?: 'driver' | 'pass
   const { toast } = useToast();
 
   // Fetch current active ride
-  useEffect(() => {
+  const fetchActiveRide = useCallback(async () => {
     if (!userId || !userType) return;
+    const column = userType === 'driver' ? 'driver_id' : 'passenger_id';
+    const { data, error } = await supabase
+      .from('rides')
+      .select('*')
+      .eq(column, userId)
+      .in('status', [...ACTIVE_RIDE_STATUSES])
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
 
-    const fetchActiveRide = async () => {
-      const column = userType === 'driver' ? 'driver_id' : 'passenger_id';
-      const { data, error } = await supabase
-        .from('rides')
-        .select('*')
-        .eq(column, userId)
-        .in('status', ['requested', 'accepted', 'in_progress'])
-        .single();
-
-      if (error && error.code !== 'PGRST116') {
-        console.error('Error fetching active ride:', error);
-        toast({
-          title: "Error",
-          description: "Failed to fetch active ride",
-          variant: "destructive",
-        });
-      } else if (data) {
-        setActiveRide(data);
-      }
-      setIsLoading(false);
-    };
-
-    fetchActiveRide();
+    if (error) {
+      console.error('Error fetching active ride:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch active ride",
+        variant: "destructive",
+      });
+    } else {
+      setActiveRide(data ?? null);
+    }
+    setIsLoading(false);
   }, [userId, userType, toast]);
+
+  useEffect(() => {
+    fetchActiveRide();
+  }, [fetchActiveRide]);
+
+  // Drivers: pick up a ride the moment it is sent to them or they take one
+  useEffect(() => {
+    if (!userId || userType !== 'driver') return;
+
+    const channel = supabase
+      .channel(`driver-rides-${userId}-${Math.random().toString(36).slice(2)}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'rides', filter: `driver_id=eq.${userId}` },
+        () => fetchActiveRide()
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'rides', filter: `driver_id=eq.${userId}` },
+        () => fetchActiveRide()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [userId, userType, fetchActiveRide]);
 
   // Fetch ride updates for active ride
   useEffect(() => {
@@ -80,14 +105,14 @@ export const useRealTimeTracking = (userId?: string, userType?: 'driver' | 'pass
     };
 
     fetchRideUpdates();
-  }, [activeRide]);
+  }, [activeRide?.id]);
 
   // Subscribe to real-time ride updates
   useEffect(() => {
     if (!activeRide) return;
 
     const rideChannel = supabase
-      .channel('ride-updates')
+      .channel(`ride-updates-${activeRide.id}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         {
@@ -97,7 +122,14 @@ export const useRealTimeTracking = (userId?: string, userType?: 'driver' | 'pass
           filter: `id=eq.${activeRide.id}`,
         },
         (payload) => {
-          setActiveRide(payload.new as Ride);
+          const updated = payload.new as Ride;
+          if (isActiveRideStatus(updated.status)) {
+            setActiveRide(updated);
+          } else {
+            // Finished or cancelled: free the screen for the next ride
+            setActiveRide(null);
+            fetchActiveRide();
+          }
           toast({
             title: "Ride Update",
             description: `Ride status changed to: ${payload.new.status}`,
@@ -129,7 +161,7 @@ export const useRealTimeTracking = (userId?: string, userType?: 'driver' | 'pass
     return () => {
       supabase.removeChannel(rideChannel);
     };
-  }, [activeRide, toast]);
+  }, [activeRide?.id, toast, fetchActiveRide]);
 
   // Function to update driver location (for drivers)
   const updateDriverLocation = async (location: { lat: number; lng: number }, estimatedArrival?: Date, statusMessage?: string) => {
@@ -156,49 +188,64 @@ export const useRealTimeTracking = (userId?: string, userType?: 'driver' | 'pass
 
   // Function to update ride status
   const updateRideStatus = async (status: string) => {
-    if (!activeRide) return;
+    if (!activeRide) return false;
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('rides')
       .update({ status })
-      .eq('id', activeRide.id);
+      .eq('id', activeRide.id)
+      .select()
+      .maybeSingle();
 
-    if (error) {
+    if (error || !data) {
       console.error('Error updating ride status:', error);
       toast({
         title: "Error",
         description: "Failed to update ride status",
         variant: "destructive",
       });
+      return false;
     }
+
+    if (isActiveRideStatus(data.status)) {
+      setActiveRide(data);
+    } else {
+      setActiveRide(null);
+      fetchActiveRide();
+    }
+    return true;
   };
 
-  // Function to accept a ride (for drivers)
+  // Function to accept a ride (for drivers): one sent to this driver, or an open one
   const acceptRide = async (rideId: string) => {
-    if (!userId || userType !== 'driver') return;
+    if (!userId || userType !== 'driver') return false;
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('rides')
-      .update({ 
+      .update({
         driver_id: userId,
         status: 'accepted'
       })
       .eq('id', rideId)
-      .eq('status', 'requested');
+      .eq('status', 'requested')
+      .select()
+      .maybeSingle();
 
-    if (error) {
+    if (error || !data) {
       console.error('Error accepting ride:', error);
       toast({
-        title: "Error",
-        description: "Failed to accept ride",
+        title: "Could not accept ride",
+        description: "This ride may have been taken by another driver",
         variant: "destructive",
       });
+      fetchActiveRide();
       return false;
     }
 
+    setActiveRide(data);
     toast({
       title: "Ride Accepted",
-      description: "You have successfully accepted the ride",
+      description: `Heading to ${data.pickup_location}`,
     });
     return true;
   };

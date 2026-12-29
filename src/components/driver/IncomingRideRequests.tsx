@@ -27,12 +27,13 @@ interface RideRequest {
 }
 
 interface IncomingRideRequestsProps {
-  driverId: string;
+  /** Takes the ride for the signed-in driver; resolves true when it is theirs. */
+  onAccept: (rideId: string) => Promise<boolean>;
   onRideAccepted?: (ride: RideRequest) => void;
 }
 
 export const IncomingRideRequests = ({ 
-  driverId, 
+  onAccept, 
   onRideAccepted 
 }: IncomingRideRequestsProps) => {
   const [requests, setRequests] = useState<RideRequest[]>([]);
@@ -64,15 +65,15 @@ export const IncomingRideRequests = ({
 
     // Real-time subscription
     const channel = supabase
-      .channel('ride-requests')
+      .channel(`ride-requests-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
-        { 
-          event: '*', 
-          schema: 'public', 
-          table: 'rides',
-          filter: 'status=eq.requested'
-        },
+        { event: 'INSERT', schema: 'public', table: 'rides' },
+        () => fetchRequests()
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'rides' },
         () => fetchRequests()
       )
       .subscribe();
@@ -85,31 +86,13 @@ export const IncomingRideRequests = ({
   const handleAccept = async (ride: RideRequest) => {
     setProcessingId(ride.id);
     try {
-      const { error } = await supabase
-        .from('rides')
-        .update({ 
-          driver_id: driverId, 
-          status: 'accepted' 
-        })
-        .eq('id', ride.id)
-        .eq('status', 'requested'); // Ensure still available
-
-      if (error) throw error;
-
-      toast({
-        title: '✅ Ride Accepted',
-        description: `Heading to ${ride.pickup_location}`
-      });
-
-      setRequests(prev => prev.filter(r => r.id !== ride.id));
-      onRideAccepted?.(ride);
-    } catch (error: any) {
-      toast({
-        title: 'Could not accept ride',
-        description: 'This ride may have been taken by another driver',
-        variant: 'destructive'
-      });
-      fetchRequests();
+      const accepted = await onAccept(ride.id);
+      if (accepted) {
+        setRequests(prev => prev.filter(r => r.id !== ride.id));
+        onRideAccepted?.(ride);
+      } else {
+        fetchRequests();
+      }
     } finally {
       setProcessingId(null);
     }
@@ -208,6 +191,7 @@ export const IncomingRideRequests = ({
                       variant="destructive"
                       onClick={() => handleDecline(ride.id)}
                       disabled={processingId === ride.id}
+                      aria-label="Hide this request"
                     >
                       <X className="h-4 w-4" />
                     </Button>
@@ -220,7 +204,10 @@ export const IncomingRideRequests = ({
                       {processingId === ride.id ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        <Check className="h-4 w-4" />
+                        <>
+                          <Check className="h-4 w-4 mr-1" />
+                          Accept
+                        </>
                       )}
                     </Button>
                   </div>

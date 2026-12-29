@@ -18,6 +18,7 @@ import { EnhancedFinancialInclusion } from "@/components/EnhancedFinancialInclus
 import { SocialProof } from "@/components/SocialProof";
 import { DriverIncentives } from "@/components/DriverIncentives";
 import { useRealTimeTracking } from "@/hooks/useRealTimeTracking";
+import { nextDriverAction } from "@/lib/rideFlow";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { RealTimeMap } from "@/components/realtime/RealTimeMap";
@@ -300,24 +301,25 @@ export const DriverDashboard = () => {
                     >
                       Update Location
                     </Button>
-                    {activeRide.status === 'accepted' && (
-                      <Button 
-                        onClick={() => updateRideStatus('in_progress')}
-                        className="bg-primary hover:bg-primary/90"
-                        size="sm"
-                      >
-                        Start Trip
-                      </Button>
-                    )}
-                    {activeRide.status === 'in_progress' && (
-                      <Button 
-                        onClick={() => updateRideStatus('completed')}
-                        className="bg-success hover:bg-success/90"
-                        size="sm"
-                      >
-                        Complete Trip
-                      </Button>
-                    )}
+                    {(() => {
+                      const action = nextDriverAction(activeRide.status);
+                      if (!action) return null;
+                      return (
+                        <Button
+                          onClick={() =>
+                            action.nextStatus === 'accepted'
+                              ? acceptRide(activeRide.id)
+                              : updateRideStatus(action.nextStatus)
+                          }
+                          className={action.nextStatus === 'in_progress'
+                            ? "bg-primary hover:bg-primary/90"
+                            : "bg-success hover:bg-success/90"}
+                          size="sm"
+                        >
+                          {action.label}
+                        </Button>
+                      );
+                    })()}
                   </div>
                 </CardContent>
               </Card>
@@ -326,13 +328,7 @@ export const DriverDashboard = () => {
             {/* Incoming Ride Requests */}
             {shiftStarted && !activeRide && driverProfile && (
               <IncomingRideRequests 
-                driverId={driverProfile.id}
-                onRideAccepted={(ride) => {
-                  toast({
-                    title: "Ride Accepted!",
-                    description: `You accepted a ride to ${ride.destination}`,
-                  });
-                }}
+                onAccept={async (rideId) => (await acceptRide(rideId)) === true}
               />
             )}
             
