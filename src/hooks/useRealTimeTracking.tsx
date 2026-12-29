@@ -123,7 +123,8 @@ export const useRealTimeTracking = (userId?: string, userType?: 'driver' | 'pass
         },
         (payload) => {
           const updated = payload.new as Ride;
-          if (isActiveRideStatus(updated.status)) {
+          // Passengers keep a completed ride on screen so they can rate the driver
+          if (isActiveRideStatus(updated.status) || (userType === 'passenger' && updated.status === 'completed')) {
             setActiveRide(updated);
           } else {
             // Finished or cancelled: free the screen for the next ride
@@ -161,7 +162,7 @@ export const useRealTimeTracking = (userId?: string, userType?: 'driver' | 'pass
     return () => {
       supabase.removeChannel(rideChannel);
     };
-  }, [activeRide?.id, toast, fetchActiveRide]);
+  }, [activeRide?.id, toast, fetchActiveRide, userType]);
 
   // Function to update driver location (for drivers)
   const updateDriverLocation = async (location: { lat: number; lng: number }, estimatedArrival?: Date, statusMessage?: string) => {

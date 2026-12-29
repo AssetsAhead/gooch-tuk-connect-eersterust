@@ -29,20 +29,14 @@
       "id": "send-ride-request-from-hail-now",
       "lane": "polish",
       "title": "Make Hail now send a ride request to drivers",
-      "status": "open",
-      "problem": "Commuters who press Hail now get no tuk-tuk",
-      "cause": "Hail now keeps the pickup and drop-off on the phone and opens the Find a ride page, so no driver ever hears about the ride.",
+      "status": "done",
+      "date": "2026-12-29",
       "kind": "change",
       "source": "code",
       "target": {
         "metric": "Rides completed each week",
         "window_days": 14
-      },
-      "cta": "Make Hail now send a ride",
-      "change": "Have Hail now sign the commuter in if needed, then send their pickup and drop-off to drivers.",
-      "message": "Make Hail now on the Get a tuk-tuk screen send a real ride request with the chosen pickup and drop-off, signing the commuter in first if needed: today it only opens the Find a ride page. Step send-ride-request-from-hail-now in .lovable/north-star/next-steps.json.",
-      "journey_step": "Ride or hail page",
-      "context": "src/pages/QuickHail.tsx: the Hail now button stores the picked places in the browser session and navigates to /ride (src/pages/RideGuest.tsx), which never reads them and only shows waiting vehicles, a fare estimate and a sign-in link. Reuse the request the passenger dashboard sends (src/components/hailing/SmartHailCard.tsx) once the driver side works (step let-drivers-accept-and-finish-rides). Keep cash payment and the no-account Find a ride page, as the project's memory asks. 0 of 77 visits from 2026-12-22 to 2026-12-29 opened /hail or /ride."
+      }
     },
     {
       "id": "add-get-a-ride-button-home",

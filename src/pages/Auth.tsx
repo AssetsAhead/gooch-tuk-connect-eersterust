@@ -5,6 +5,7 @@ import { Shield, ArrowLeft } from 'lucide-react';
 import { AuthForm } from '@/components/auth/AuthForm';
 import { VerificationSent } from '@/components/auth/VerificationSent';
 import { useAuth as useAuthContext } from "@/contexts/AuthContext";
+import { hasPendingHail } from "@/lib/hailRequest";
 import { Button } from '@/components/ui/button';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,6 +44,10 @@ export const AuthPage = () => {
     if (safeNext) {
       window.location.replace(safeNext);
       return null;
+    }
+    // Signed in to send a ride they already chose: take them back to it.
+    if (hasPendingHail()) {
+      return <Navigate to="/hail" replace />;
     }
     return (
       <div className="min-h-screen bg-gradient-to-b from-background to-muted p-4 flex items-center justify-center">

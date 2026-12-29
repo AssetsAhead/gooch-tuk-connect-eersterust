@@ -326,18 +326,10 @@ export const DriverDashboard = () => {
             )}
 
             {/* Incoming Ride Requests */}
-            {shiftStarted && !activeRide && driverProfile && (
+            {shiftStarted && !activeRide && (
               <IncomingRideRequests 
                 onAccept={async (rideId) => (await acceptRide(rideId)) === true}
               />
-            )}
-            
-            {shiftStarted && !activeRide && !driverProfile && (
-              <Card className="mb-8 border-warning/20">
-                <CardContent className="p-6 text-center">
-                  <p className="text-muted-foreground">Please complete your driver profile in the Compliance tab to start accepting rides.</p>
-                </CardContent>
-              </Card>
             )}
           </TabsContent>
 

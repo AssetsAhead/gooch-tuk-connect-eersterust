@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useSecureAuth } from '@/hooks/useSecureAuth';
 import { useNavigate } from 'react-router-dom';
+import { hasPendingHail } from '@/lib/hailRequest';
 
 export const RoleBasedRedirect: React.FC = () => {
   const { user, loading, isAdmin, getPrimaryRole, userRoles } = useSecureAuth();
@@ -27,6 +28,12 @@ export const RoleBasedRedirect: React.FC = () => {
     
     // User exists and loading is complete
     if (!redirected) {
+      // Signed in to send a ride they already chose: take them back to it.
+      if (hasPendingHail()) {
+        setRedirected(true);
+        navigate('/hail', { replace: true });
+        return;
+      }
       // Check if user is admin first (bypasses role check)
       if (isAdmin()) {
         console.log('RoleBasedRedirect - Admin user detected');

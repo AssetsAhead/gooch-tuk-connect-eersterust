@@ -2610,22 +2610,7 @@ export type Database = {
           scheduled_for?: string | null
           status?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "rides_driver_id_fkey"
-            columns: ["driver_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "rides_passenger_id_fkey"
-            columns: ["passenger_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       road_infringements: {
         Row: {
