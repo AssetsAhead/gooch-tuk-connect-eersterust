@@ -12,5 +12,17 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /cipc-tracker
+Disallow: /operating-license-application
+Disallow: /form-9a
+Disallow: /compliance
+Disallow: /regulatory-registration
+Disallow: /insurance-shortlist
+Disallow: /patent-state-machine
+Disallow: /cost-breakdown
+Disallow: /investor/bare-minimum
+Disallow: /fleet-vehicles
+Disallow: /dashcam
+Disallow: /marshal-radio
 
 Sitemap: https://tukconnect.lovable.app/sitemap.xml

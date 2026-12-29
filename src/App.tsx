@@ -166,17 +166,17 @@ const App = () => {
                 <Route path="/business-portal" element={<BusinessPortal />} />
                 <Route path="/community-safety" element={<CommunitySafetyPortal />} />
                 <Route path="/passenger-recruitment" element={<PassengerRecruitment />} />
-                <Route path="/compliance" element={<Compliance />} />
-                <Route path="/regulatory-registration" element={<RegulatoryRegistration />} />
-                <Route path="/operating-license-application" element={<OperatingLicenseApplication />} />
-                <Route path="/form-9a" element={<Form9A />} />
-                <Route path="/cipc-tracker" element={<CIPCTracker />} />
-                <Route path="/patent-state-machine" element={<PatentStateMachineDisclosure />} />
+                <Route path="/compliance" element={<ProtectedRoute requiredRole={['admin']}><Compliance /></ProtectedRoute>} />
+                <Route path="/regulatory-registration" element={<ProtectedRoute requiredRole={['admin']}><RegulatoryRegistration /></ProtectedRoute>} />
+                <Route path="/operating-license-application" element={<ProtectedRoute requiredRole={['admin']}><OperatingLicenseApplication /></ProtectedRoute>} />
+                <Route path="/form-9a" element={<ProtectedRoute requiredRole={['admin']}><Form9A /></ProtectedRoute>} />
+                <Route path="/cipc-tracker" element={<ProtectedRoute requiredRole={['admin']}><CIPCTracker /></ProtectedRoute>} />
+                <Route path="/patent-state-machine" element={<ProtectedRoute requiredRole={['admin']}><PatentStateMachineDisclosure /></ProtectedRoute>} />
 
-                <Route path="/insurance-shortlist" element={<InsuranceShortlist />} />
+                <Route path="/insurance-shortlist" element={<ProtectedRoute requiredRole={['admin']}><InsuranceShortlist /></ProtectedRoute>} />
                 <Route path="/community-announcements" element={<CommunityAnnouncements />} />
-                <Route path="/fleet-vehicles" element={<FleetVehiclesDashboard />} />
-                <Route path="/dashcam" element={<DashcamDashboard />} />
+                <Route path="/fleet-vehicles" element={<ProtectedRoute requiredRole={['admin', 'owner']}><FleetVehiclesDashboard /></ProtectedRoute>} />
+                <Route path="/dashcam" element={<ProtectedRoute requiredRole={['admin', 'owner']}><DashcamDashboard /></ProtectedRoute>} />
                 <Route path="/investor-room" element={<InvestorRoom />} />
                 <Route path="/investor-access" element={
                   <ProtectedRoute requiredRole={['admin']}>
@@ -188,7 +188,7 @@ const App = () => {
                 <Route path="/investor/hardware-only" element={<InvestorHardwareOnly />} />
                 <Route path="/investor/scale-funding" element={<InvestorScaleFunding />} />
                 <Route path="/investor/hybrid-funding" element={<InvestorHybridFunding />} />
-                <Route path="/investor/bare-minimum" element={<InvestorBareMinimum />} />
+                <Route path="/investor/bare-minimum" element={<ProtectedRoute requiredRole={['admin']}><InvestorBareMinimum /></ProtectedRoute>} />
 
                 <Route path="/investor/eswatini" element={<InvestorEswatini />} />
                 <Route path="/legal/nda" element={<LegalNDA />} />
@@ -196,7 +196,7 @@ const App = () => {
                 <Route path="/dot-presentation" element={<DOTPresentation />} />
                 <Route path="/franchise-options" element={<FranchiseOptions />} />
                 <Route path="/dot-road-competency-pilot" element={<DOTRoadCompetencyPilot />} />
-                <Route path="/cost-breakdown" element={<CostBreakdown />} />
+                <Route path="/cost-breakdown" element={<ProtectedRoute requiredRole={['admin']}><CostBreakdown /></ProtectedRoute>} />
                 <Route path="/infringement-monitoring" element={
                   <ProtectedRoute requiredRole={['admin', 'owner', 'police', 'marshall']}>
                     <InfringementMonitoring />
@@ -218,7 +218,7 @@ const App = () => {
                 <Route path="/passenger-rights" element={<PassengerRights />} />
                 <Route path="/drive-to-own" element={<DriveToOwn />} />
                 <Route path="/drive-to-own/vs-moove" element={<DriveToOwnVsMoove />} />
-                <Route path="/marshal-radio" element={<MarshalRadio />} />
+                <Route path="/marshal-radio" element={<ProtectedRoute requiredRole={['admin', 'marshall']}><MarshalRadio /></ProtectedRoute>} />
                 <Route path="/pilot" element={<EersterustPilot />} />
                 <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                 <Route path="/terms-of-service" element={<TermsOfService />} />

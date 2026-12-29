@@ -12,11 +12,7 @@ MojaRide is a multi-role transport platform (passengers, drivers, vehicle owners
 - [Passenger Rights](/passenger-rights): NTA-aligned passenger protections and complaint channels.
 - [Community Safety](/community-safety): Community safety partnership programme.
 - [Business Portal](/business-portal): Corporate accounts and fleet partnerships.
-- [Compliance](/compliance): Operator compliance checklist (DOT, SANTACO, AARTO).
-- [Regulatory Registration](/regulatory-registration): Registration guidance for operators.
-- [Operating License Application](/operating-license-application): Step-by-step application flow.
 - [Community Announcements](/community-announcements): Public updates and notices.
-- [Cost Breakdown](/cost-breakdown): Year-1 cost model for a 10-vehicle pilot.
 - [DOT Presentation](/dot-presentation): Department of Transport stakeholder deck.
 
 ## Investor
