@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { PRIVATE_PATHS } from "./pageAccess";
+import { PRIVATE_PATHS, INVESTOR_ROOM_PATHS } from "./pageAccess";
 
 const read = (p: string) => readFileSync(p, "utf8");
 
@@ -15,6 +15,7 @@ describe("private pages stay out of what crawlers are told", () => {
     expect(llms).not.toContain(`(${path})`);
     expect(robots).toContain(`Disallow: ${path}\n`);
     const route = app.split(`<Route path="${path}"`)[1]?.split("<Route ")[0] ?? "";
-    expect(route).toContain("<ProtectedRoute requiredRole=");
+    const roomPage = (INVESTOR_ROOM_PATHS as readonly string[]).includes(path);
+    expect(route).toContain(roomPage ? "<InvestorNdaGate>" : "<ProtectedRoute requiredRole=");
   });
 });

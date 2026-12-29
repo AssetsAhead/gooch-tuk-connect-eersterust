@@ -652,8 +652,8 @@ const DOTRoadCompetencyPilot = () => {
       <section className="bg-gradient-to-br from-primary via-primary to-primary/80 py-16 px-4">
         <div className="max-w-6xl mx-auto">
           <Button variant="ghost" size="sm" className="mb-6 text-primary-foreground hover:bg-primary-foreground/10" asChild>
-            <Link to="/dot-presentation">
-              <ArrowLeft className="mr-2 h-4 w-4" /> Back to DOT Presentation
+            <Link to="/">
+              <ArrowLeft className="mr-2 h-4 w-4" /> Home
             </Link>
           </Button>
           <Badge className="mb-4 bg-primary-foreground/20 text-primary-foreground border-primary-foreground/30">
@@ -670,9 +670,6 @@ const DOTRoadCompetencyPilot = () => {
           <div className="flex flex-wrap gap-3">
             <Button size="lg" variant="secondary" onClick={generatePDF}>
               <FileDown className="mr-2 h-4 w-4" /> Download Concept Proposal (PDF)
-            </Button>
-            <Button size="lg" variant="outline" className="bg-transparent border-primary-foreground/40 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground" asChild>
-              <Link to="/dot-presentation">View Full DOT Presentation</Link>
             </Button>
           </div>
         </div>
@@ -1287,12 +1284,6 @@ const DOTRoadCompetencyPilot = () => {
             <Button size="lg" onClick={generatePDF}>
               <FileDown className="mr-2 h-4 w-4" /> Download Concept Proposal
             </Button>
-            <Button size="lg" variant="outline" asChild>
-              <Link to="/dot-presentation">Back to DOT Presentation</Link>
-            </Button>
-            <Button size="lg" variant="ghost" asChild>
-              <Link to="/compliance">Compliance Hub</Link>
-            </Button>
           </div>
         </div>
       </section>
@@ -1306,7 +1297,6 @@ const DOTRoadCompetencyPilot = () => {
           </p>
           <div className="flex justify-center gap-4">
             <Link to="/" className="hover:text-primary">Home</Link>
-            <Link to="/dot-presentation" className="hover:text-primary">DOT Presentation</Link>
             <Link to="/privacy-policy" className="hover:text-primary">Privacy Policy</Link>
           </div>
         </div>

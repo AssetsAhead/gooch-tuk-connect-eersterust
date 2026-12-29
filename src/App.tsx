@@ -44,6 +44,7 @@ import RideGuest from "./pages/RideGuest";
 
 import InvestorPortal from "./pages/InvestorPortal";
 import InvestorRoom from "./pages/InvestorRoom";
+import { InvestorNdaGate } from "./components/investor/InvestorNdaGate";
 import InvestorAccessAdmin from "./pages/InvestorAccessAdmin";
 import InvestorR2MFleet from "./pages/InvestorR2MFleet";
 import InvestorHardwareOnly from "./pages/InvestorHardwareOnly";
@@ -166,7 +167,7 @@ const App = () => {
                 <Route path="/business-portal" element={<BusinessPortal />} />
                 <Route path="/community-safety" element={<CommunitySafetyPortal />} />
                 <Route path="/passenger-recruitment" element={<PassengerRecruitment />} />
-                <Route path="/compliance" element={<ProtectedRoute requiredRole={['admin']}><Compliance /></ProtectedRoute>} />
+                <Route path="/compliance" element={<InvestorNdaGate>{() => <Compliance />}</InvestorNdaGate>} />
                 <Route path="/regulatory-registration" element={<ProtectedRoute requiredRole={['admin']}><RegulatoryRegistration /></ProtectedRoute>} />
                 <Route path="/operating-license-application" element={<ProtectedRoute requiredRole={['admin']}><OperatingLicenseApplication /></ProtectedRoute>} />
                 <Route path="/form-9a" element={<ProtectedRoute requiredRole={['admin']}><Form9A /></ProtectedRoute>} />
@@ -188,15 +189,15 @@ const App = () => {
                 <Route path="/investor/hardware-only" element={<InvestorHardwareOnly />} />
                 <Route path="/investor/scale-funding" element={<InvestorScaleFunding />} />
                 <Route path="/investor/hybrid-funding" element={<InvestorHybridFunding />} />
-                <Route path="/investor/bare-minimum" element={<ProtectedRoute requiredRole={['admin']}><InvestorBareMinimum /></ProtectedRoute>} />
+                <Route path="/investor/bare-minimum" element={<InvestorNdaGate>{() => <InvestorBareMinimum />}</InvestorNdaGate>} />
 
                 <Route path="/investor/eswatini" element={<InvestorEswatini />} />
                 <Route path="/legal/nda" element={<LegalNDA />} />
                 <Route path="/legal/revenue-share" element={<LegalRevenueShareAgreement />} />
-                <Route path="/dot-presentation" element={<ProtectedRoute requiredRole={['admin']}><DOTPresentation /></ProtectedRoute>} />
-                <Route path="/franchise-options" element={<ProtectedRoute requiredRole={['admin']}><FranchiseOptions /></ProtectedRoute>} />
+                <Route path="/dot-presentation" element={<InvestorNdaGate>{() => <DOTPresentation />}</InvestorNdaGate>} />
+                <Route path="/franchise-options" element={<InvestorNdaGate>{() => <FranchiseOptions />}</InvestorNdaGate>} />
                 <Route path="/dot-road-competency-pilot" element={<DOTRoadCompetencyPilot />} />
-                <Route path="/cost-breakdown" element={<ProtectedRoute requiredRole={['admin']}><CostBreakdown /></ProtectedRoute>} />
+                <Route path="/cost-breakdown" element={<InvestorNdaGate>{() => <CostBreakdown />}</InvestorNdaGate>} />
                 <Route path="/infringement-monitoring" element={
                   <ProtectedRoute requiredRole={['admin', 'owner', 'police', 'marshall']}>
                     <InfringementMonitoring />

@@ -24,7 +24,7 @@ export interface InvestorAccessSession {
 }
 
 const formSchema = z.object({
-  code: z.string().trim().min(4, "Enter the access code you were given").max(64),
+  code: z.string().trim().max(64).optional(),
   fullName: z.string().trim().min(2, "Enter your full name").max(120),
   company: z.string().trim().max(160).optional(),
   email: z.string().trim().email("Enter a valid email address").max(255),
@@ -151,8 +151,10 @@ export const InvestorNdaGate = ({ children }: Props) => {
     try {
       const { data, error: fnError } = await supabase.functions.invoke("investor-access", {
         body: {
-          action: "accept",
-          code: parsed.data.code,
+          // A personal code is optional: without one, entry is self-service.
+          action: parsed.data.code ? "accept" : "enter",
+          code: parsed.data.code || undefined,
+          agreed: true,
           fullName: parsed.data.fullName,
           company: parsed.data.company ?? "",
           email: parsed.data.email,
@@ -160,7 +162,7 @@ export const InvestorNdaGate = ({ children }: Props) => {
       });
 
       if (fnError || !data?.accepted) {
-        setError((data as { error?: string } | null)?.error ?? "That access code is not valid");
+        setError((data as { error?: string } | null)?.error ?? "We could not let you in. Please check your details and try again.");
         return;
       }
 
@@ -231,33 +233,12 @@ export const InvestorNdaGate = ({ children }: Props) => {
           <CardTitle className="text-2xl">Confidential Investor Room</CardTitle>
           <CardDescription>
             Everything about the business in one place — financials, pilot results, licensing and
-            legal documents. Access is granted personally, by invitation, and covered by a
-            non-disclosure undertaking.
+            legal documents. Enter your details and accept the confidentiality terms to go straight
+            in.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="code">
-            <TabsList className="grid w-full grid-cols-2 mb-4">
-              <TabsTrigger value="code">I have a code</TabsTrigger>
-              <TabsTrigger value="request">Request access</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="code">
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="code">Access code</Label>
-                  <Input
-                    id="code"
-                    value={form.code}
-                    onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
-                    placeholder="Enter the code you were given"
-                    autoComplete="off"
-                    maxLength={64}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Codes are issued to one person and can only be used once.
-                  </p>
-                </div>
+          <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="fullName">Full name</Label>
                   <Input
@@ -285,9 +266,18 @@ export const InvestorNdaGate = ({ children }: Props) => {
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                     maxLength={255}
                   />
-                  <p className="text-xs text-muted-foreground">
-                    Use the address the code was sent to.
-                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="code">Invitation code (optional)</Label>
+                  <Input
+                    id="code"
+                    value={form.code}
+                    onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
+                    placeholder="Only if you were sent one"
+                    autoComplete="off"
+                    maxLength={64}
+                  />
                 </div>
 
                 <div className="rounded-lg border bg-muted/40 p-4 text-sm text-muted-foreground max-h-40 overflow-y-auto space-y-2">
@@ -299,8 +289,7 @@ export const InvestorNdaGate = ({ children }: Props) => {
                   </p>
                   <p>
                     By continuing you undertake not to disclose, copy, distribute or use this
-                    information for any other purpose, not to share your access code or this link
-                    with anyone else, and to keep it confidential for 24 months from today. You
+                    information for any other purpose, not to share your access with anyone else, and to keep it confidential for 24 months from today. You
                     accept that no licence to any intellectual property is granted and that financial
                     projections are estimates, not guarantees.
                   </p>
@@ -330,7 +319,7 @@ export const InvestorNdaGate = ({ children }: Props) => {
                 <Button type="submit" className="w-full" disabled={submitting}>
                   {submitting ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Verifying
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Opening
                     </>
                   ) : (
                     <>
@@ -342,92 +331,6 @@ export const InvestorNdaGate = ({ children }: Props) => {
                   A full signable NDA is available inside the room.
                 </p>
               </form>
-            </TabsContent>
-
-            <TabsContent value="request">
-              {requestSent ? (
-                <div className="text-center space-y-3 py-6">
-                  <div className="mx-auto h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <MailCheck className="h-6 w-6 text-primary" />
-                  </div>
-                  <p className="font-medium">Request received</p>
-                  <p className="text-sm text-muted-foreground">
-                    Malcolm has been alerted. If access is granted, a personal code will be sent to
-                    the email address you gave.
-                  </p>
-                </div>
-              ) : (
-                <form onSubmit={handleRequest} className="space-y-4">
-                  <p className="text-sm text-muted-foreground">
-                    Tell us who you are. Nothing opens until access is granted personally.
-                  </p>
-                  <div className="space-y-2">
-                    <Label htmlFor="rName">Full name</Label>
-                    <Input
-                      id="rName"
-                      value={reqForm.fullName}
-                      onChange={(e) => setReqForm({ ...reqForm, fullName: e.target.value })}
-                      maxLength={120}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="rCompany">Company or fund</Label>
-                    <Input
-                      id="rCompany"
-                      value={reqForm.company}
-                      onChange={(e) => setReqForm({ ...reqForm, company: e.target.value })}
-                      maxLength={160}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="rEmail">Email address</Label>
-                    <Input
-                      id="rEmail"
-                      type="email"
-                      value={reqForm.email}
-                      onChange={(e) => setReqForm({ ...reqForm, email: e.target.value })}
-                      maxLength={255}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="rPhone">Phone or WhatsApp (optional)</Label>
-                    <Input
-                      id="rPhone"
-                      value={reqForm.phone}
-                      onChange={(e) => setReqForm({ ...reqForm, phone: e.target.value })}
-                      maxLength={40}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="rMessage">How did you hear about us? (optional)</Label>
-                    <Textarea
-                      id="rMessage"
-                      value={reqForm.message}
-                      onChange={(e) => setReqForm({ ...reqForm, message: e.target.value })}
-                      maxLength={800}
-                      rows={3}
-                    />
-                  </div>
-
-                  {requestError && (
-                    <Alert variant="destructive">
-                      <AlertDescription>{requestError}</AlertDescription>
-                    </Alert>
-                  )}
-
-                  <Button type="submit" className="w-full" disabled={requesting}>
-                    {requesting ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Sending
-                      </>
-                    ) : (
-                      "Request access"
-                    )}
-                  </Button>
-                </form>
-              )}
-            </TabsContent>
-          </Tabs>
         </CardContent>
       </Card>
     </div>

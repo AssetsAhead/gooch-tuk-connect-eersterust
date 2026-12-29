@@ -108,12 +108,6 @@ const sections: RoomSection[] = [
         icon: Gauge,
       },
       {
-        title: "Live Dashcam & GPS",
-        description: "Vehicle feeds and route trails as the control room sees them.",
-        to: "/dashcam",
-        icon: Radio,
-      },
-      {
         title: "Drive-to-Own Pathway",
         description: "How drivers earn vehicle ownership, and why retention follows.",
         to: "/drive-to-own",
@@ -171,18 +165,6 @@ const sections: RoomSection[] = [
         to: "/compliance",
         icon: ShieldCheck,
       },
-      {
-        title: "CIPC & IP Status",
-        description: "Trademarks and patents filed, company incorporation in progress.",
-        to: "/cipc-tracker",
-        icon: ScrollText,
-      },
-      {
-        title: "Patent Disclosure",
-        description: "The technical core of the incident-escalation invention.",
-        to: "/patent-state-machine",
-        icon: Lock,
-      },
     ],
   },
   {
@@ -201,12 +183,6 @@ const sections: RoomSection[] = [
         description: "The standard revenue-share terms used with partners.",
         to: "/legal/revenue-share",
         icon: FileSignature,
-      },
-      {
-        title: "Insurance Position",
-        description: "The five-layer cover structure and the vehicle schedule tool.",
-        to: "/insurance-shortlist",
-        icon: ShieldCheck,
       },
     ],
   },

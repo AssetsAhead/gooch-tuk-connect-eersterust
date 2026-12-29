@@ -15,3 +15,5 @@
 - [ ] Leaked-password check: owner must switch on in the Supabase dashboard (Auth settings)
 - [ ] Old notifications test fails (broken mock, predates this work)
 - [x] Lock DOT presentation and Franchise options to admins (owner chose these; investor and business pages stay open)
+- [x] Investor entry is self-service; DOT presentation, Franchise options, cost breakdown, compliance and bridge-runway pages open to people inside the room; public links removed
+- [ ] Optional: confirm an investor's email before entry (needs working outbound email for outsiders)

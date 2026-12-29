@@ -120,6 +120,41 @@ serve(async (req) => {
       return json({ valid: true, fullName: pass.full_name, company: pass.company ?? "", email: pass.email, acceptedAt: pass.accepted_at });
     }
 
+    // ---------- Self-service entry: details + confidentiality terms, no code ----------
+    if (action === "enter") {
+      const fullName = clean(body.fullName, 120);
+      const email = clean(body.email, 255).toLowerCase();
+      const company = clean(body.company, 160);
+
+      if (fullName.length < 2) return json({ error: "Please enter your full name" }, 400);
+      if (!isEmail(email)) return json({ error: "Please enter a valid email address" }, 400);
+      if (body.agreed !== true) return json({ error: "Please accept the confidentiality terms" }, 400);
+
+      const sessionToken = crypto.randomUUID() + crypto.randomUUID();
+      const { error: enterError } = await supabase.from("investor_nda_acceptances").insert({
+        session_token: sessionToken,
+        full_name: fullName,
+        company: company || null,
+        email,
+        access_code: "SELF-SERVICE",
+        ip_address: ip,
+        user_agent: userAgent,
+      });
+      if (enterError) {
+        console.error("self-service acceptance failed", enterError.message);
+        return json({ error: "Could not record your acceptance" }, 500);
+      }
+
+      await alertOwner("Investor entered the room", [
+        `Name: ${fullName}`,
+        `Company: ${company || "-"}`,
+        `Email: ${email}`,
+        "Entry: self-service (accepted the confidentiality terms)",
+      ]);
+
+      return json({ valid: true, accepted: true, sessionToken });
+    }
+
     // ---------- Request access (no code required) ----------
     if (action === "request") {
       const fullName = clean(body.fullName, 120);

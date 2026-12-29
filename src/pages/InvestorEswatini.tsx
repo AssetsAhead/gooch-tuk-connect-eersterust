@@ -481,7 +481,6 @@ const InvestorEswatini = () => {
           <div className="flex justify-center gap-4">
             <Link to="/" className="hover:text-primary">Home</Link>
             <Link to="/investor" className="hover:text-primary">Investor Hub</Link>
-            <Link to="/dot-presentation" className="hover:text-primary">DOT Presentation</Link>
           </div>
         </div>
       </footer>

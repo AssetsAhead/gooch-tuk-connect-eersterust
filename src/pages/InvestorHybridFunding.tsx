@@ -395,7 +395,6 @@ const InvestorHybridFunding = () => {
           <p className="mb-2">© 2025 MOBILITY ONE. All rights reserved.</p>
           <div className="flex justify-center gap-4 flex-wrap">
             <Link to="/investor" className="hover:text-primary">Investor Portal</Link>
-            <Link to="/dot-presentation" className="hover:text-primary">DOT Presentation</Link>
             <Link to="/privacy-policy" className="hover:text-primary">Privacy Policy</Link>
             <Link to="/terms-of-service" className="hover:text-primary">Terms of Service</Link>
           </div>
