@@ -26,6 +26,30 @@ const categoriseMessage = (body: string): string => {
   return 'general';
 };
 
+// Twilio signs every request: HMAC-SHA1 over the webhook address plus the sorted form fields.
+const twilioSignatureValid = async (req: Request, params: URLSearchParams): Promise<boolean> => {
+  const authToken = Deno.env.get('TWILIO_AUTH_TOKEN');
+  const given = req.headers.get('x-twilio-signature');
+  if (!authToken || !given) return false;
+  const ref = new URL(SUPABASE_URL).host.split('.')[0];
+  const addresses = [
+    `${SUPABASE_URL}/functions/v1/whatsapp-webhook`,
+    `https://${ref}.functions.supabase.co/whatsapp-webhook`,
+  ];
+  const fields = [...new Set(params.keys())].sort().map((k) => k + (params.get(k) ?? '')).join('');
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(authToken), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  for (const address of addresses) {
+    const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(address + fields));
+    const expected = btoa(String.fromCharCode(...new Uint8Array(mac)));
+    if (expected.length === given.length) {
+      let diff = 0;
+      for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ given.charCodeAt(i);
+      if (diff === 0) return true;
+    }
+  }
+  return false;
+};
+
 const handler = async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -43,6 +67,9 @@ const handler = async (req: Request): Promise<Response> => {
     if (contentType.includes('application/x-www-form-urlencoded')) {
       const formData = await req.text();
       const params = new URLSearchParams(formData);
+      if (!(await twilioSignatureValid(req, params))) {
+        return new Response('<Response></Response>', { status: 403, headers: { 'Content-Type': 'text/xml', ...corsHeaders } });
+      }
       from = params.get('From') || '';
       body = params.get('Body') || '';
       messageSid = params.get('MessageSid') || '';
@@ -51,12 +78,8 @@ const handler = async (req: Request): Promise<Response> => {
         mediaUrl = params.get('MediaUrl0') || '';
       }
     } else {
-      // Also support JSON for testing
-      const json = await req.json();
-      from = json.From || json.from || '';
-      body = json.Body || json.body || '';
-      messageSid = json.MessageSid || json.messageSid || '';
-      mediaUrl = json.MediaUrl0 || json.mediaUrl || '';
+      // Only signed Twilio requests are accepted.
+      return new Response('<Response></Response>', { status: 403, headers: { 'Content-Type': 'text/xml', ...corsHeaders } });
     }
 
     // Strip whatsapp: prefix for storage

@@ -57,7 +57,6 @@ serve(async (req) => {
     }
 
     const passengerId = claimsData.claims.sub;
-    console.log("Authenticated passenger for smart match:", passengerId);
 
     const rawBody = await req.json();
 
@@ -87,7 +86,6 @@ serve(async (req) => {
         ? Math.min(Math.max(rawBody.preferences.maxWaitTime, 1), 120) : undefined,
     } : undefined;
 
-    console.log("Smart matching request:", { passengerId, pickupLocation, destination });
 
     // Use service role for querying drivers
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -242,17 +240,23 @@ serve(async (req) => {
 
     console.log("Best match:", bestMatch.driver.name, "Score:", bestMatch.score);
 
+    // Passengers only get what they need to recognise the driver, never compliance records.
+    const publicDriver = (d: any) => ({
+      id: d.id, user_id: d.user_id, name: d.name, vehicle: d.vehicle, location: d.location,
+      rating: d.rating, eta: d.eta, status: d.status, photo_url: d.photo_url,
+    });
+
     return new Response(
       JSON.stringify({
         success: true,
         bestMatch: {
-          driver: bestMatch.driver,
+          driver: publicDriver(bestMatch.driver),
           score: bestMatch.score,
           matchReasons: bestMatch.reasons,
           aiRecommendation,
         },
         alternatives: alternatives.map((a) => ({
-          driver: a.driver,
+          driver: publicDriver(a.driver),
           score: a.score,
           matchReasons: a.reasons,
         })),

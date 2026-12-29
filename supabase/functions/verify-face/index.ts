@@ -37,6 +37,14 @@ Deno.serve(async (req) => {
 
     const { selfie_base64, clocking_type, latitude, longitude } = await req.json();
 
+    // A selfie is a JPEG of at most about 5 MB.
+    if (typeof selfie_base64 === "string" &&
+        (selfie_base64.length > 7_000_000 || !selfie_base64.startsWith("/9j/") || !/^[A-Za-z0-9+/=]+$/.test(selfie_base64))) {
+      return new Response(
+        JSON.stringify({ error: "The selfie must be a JPEG photo under 5 MB" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
     if (!selfie_base64 || !clocking_type) {
       return new Response(
         JSON.stringify({ error: "selfie_base64 and clocking_type are required" }),
@@ -77,7 +85,7 @@ Deno.serve(async (req) => {
       .limit(1)
       .single();
 
-    if (!registration) {
+    if (!registration || !String(registration.photo_path).startsWith(`${user.id}/`)) {
       return new Response(
         JSON.stringify({ error: "No face registered. Please register your face first.", needs_registration: true }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }

@@ -60,7 +60,7 @@ const ROOM_URL = `${window.location.origin}/investor-room`;
 const makeCode = () => {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const block = (n: number) =>
-    Array.from({ length: n }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
+    Array.from(crypto.getRandomValues(new Uint32Array(n)), (v) => alphabet[v % alphabet.length]).join("");
   return `MOJA-${block(4)}-${block(4)}`;
 };
 

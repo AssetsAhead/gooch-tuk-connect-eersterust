@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
     // Generate signed URL with 1 hour expiry
     const { data: urlData, error: urlError } = await supabaseClient.storage
       .from('sassa-cards')
-      .createSignedUrl(verification.file_path, 3600);
+      .createSignedUrl(verification.file_path, 120);
 
     if (urlError || !urlData) {
       console.error('Error generating signed URL:', urlError);

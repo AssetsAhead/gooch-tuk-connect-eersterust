@@ -110,6 +110,21 @@ serve(async (req) => {
 
     const { imageUrl, imageBase64 } = await req.json();
 
+    // A linked image must live in this project's own storage.
+    if (imageUrl && !imageBase64) {
+      let ownHost = false;
+      try {
+        const u = new URL(String(imageUrl));
+        ownHost = u.protocol === 'https:' && u.host === new URL(Deno.env.get('SUPABASE_URL')!).host;
+      } catch { ownHost = false; }
+      if (!ownHost) {
+        return new Response(
+          JSON.stringify({ error: 'imageUrl must point to an image stored in this app' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+
     if (!imageUrl && !imageBase64) {
       return new Response(
         JSON.stringify({ error: 'Either imageUrl or imageBase64 is required' }),

@@ -31,7 +31,7 @@ export const AuthPage = () => {
 
   // Preserve a same-origin `next` redirect target (used by the OAuth consent flow).
   const nextParam = new URLSearchParams(window.location.search).get('next');
-  const safeNext = nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : null;
+  const safeNext = nextParam && /^\/(?![\/\\])/.test(nextParam) && !/[\\\u0000-\u001f]/.test(nextParam) ? nextParam : null;
 
   // If user is already authenticated, show sign-out option or redirect
   const handleSignOut = async () => {

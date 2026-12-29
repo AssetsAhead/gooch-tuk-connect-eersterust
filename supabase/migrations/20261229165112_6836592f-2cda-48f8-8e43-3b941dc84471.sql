@@ -1,0 +1,2 @@
+ALTER TABLE public.investor_nda_acceptances ADD COLUMN IF NOT EXISTS session_token text;
+CREATE UNIQUE INDEX IF NOT EXISTS investor_nda_acceptances_session_token_idx ON public.investor_nda_acceptances (session_token) WHERE session_token IS NOT NULL;

@@ -403,7 +403,13 @@ export const RevenueIntelligence = () => {
       t.owner_share,
     ]);
 
-    const csvContent = [headers, ...rows].map(row => row.join(',')).join('\n');
+    // Quote every cell and defuse values a spreadsheet would run as a formula.
+    const csvCell = (value: unknown) => {
+      let text = String(value ?? '');
+      if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+    const csvContent = [headers, ...rows].map(row => row.map(csvCell).join(',')).join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

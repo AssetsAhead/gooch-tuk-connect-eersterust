@@ -62,15 +62,10 @@
       "id": "run-deep-security-scan",
       "lane": "launch",
       "title": "Run a deep security check of riders' and drivers' trips",
-      "status": "open",
-      "problem": "No one has checked who can see riders' trips and locations",
-      "cause": "The app signs in passengers, drivers and owners and keeps their trips and locations, and it has never had a deep security check.",
       "kind": "change",
       "source": "security-scan",
-      "cta": "Run a security check",
-      "change": "Run a deep check of who can see or change trips, locations and accounts, then close what it finds.",
-      "message": "Run a deep security scan of the app to check whether visitors can see or change other people's trips, locations or accounts. Step run-deep-security-scan in .lovable/north-star/next-steps.json.",
-      "context": "Last deep security scan: never. The app signs people in by role and saves rides, live locations and verification details. Ranked after the ride-flow fixes the review found."
+      "status": "done",
+      "date": "2026-12-29"
     }
   ]
 }

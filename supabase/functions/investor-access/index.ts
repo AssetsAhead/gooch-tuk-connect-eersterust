@@ -106,6 +106,20 @@ serve(async (req) => {
       null;
     const userAgent = clean(req.headers.get("user-agent"), 400) || null;
 
+    // ---------- Re-check an entry pass issued when the NDA was accepted ----------
+    if (action === "session") {
+      const token = clean(body.sessionToken, 100);
+      if (token.length < 32) return json({ valid: false }, 403);
+      const { data: pass } = await supabase
+        .from("investor_nda_acceptances")
+        .select("full_name, company, email, accepted_at")
+        .eq("session_token", token)
+        .gt("accepted_at", new Date(Date.now() - 30 * 86400000).toISOString())
+        .maybeSingle();
+      if (!pass) return json({ valid: false }, 403);
+      return json({ valid: true, fullName: pass.full_name, company: pass.company ?? "", email: pass.email, acceptedAt: pass.accepted_at });
+    }
+
     // ---------- Request access (no code required) ----------
     if (action === "request") {
       const fullName = clean(body.fullName, 120);
@@ -223,9 +237,11 @@ serve(async (req) => {
         );
       }
 
+      const sessionToken = crypto.randomUUID() + crypto.randomUUID();
       const { error: insertError } = await supabase
         .from("investor_nda_acceptances")
         .insert({
+          session_token: sessionToken,
           full_name: fullName,
           company: company || null,
           email,
@@ -256,7 +272,7 @@ serve(async (req) => {
         `Code: ${code} (use ${nextCount} of ${codeRow.max_uses ?? 1})`,
       ]);
 
-      return json({ valid: true, accepted: true });
+      return json({ valid: true, accepted: true, sessionToken });
     }
 
     return json({ error: "Unknown action" }, 400);

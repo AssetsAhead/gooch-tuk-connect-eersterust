@@ -38,11 +38,31 @@ serve(async (req) => {
     if (userError) throw new Error(`Authentication error: ${userError.message}`);
     const user = userData.user;
     if (!user?.email) throw new Error("User not authenticated or email not available");
-    logStep("User authenticated", { userId: user.id, email: user.email });
+    logStep("User authenticated", { userId: user.id });
 
     // Parse request body
-    const { amount, rideId, description } = await req.json();
-    if (!amount || amount <= 0) throw new Error("Invalid amount");
+    const requestBody = await req.json();
+    const rideId = typeof requestBody.rideId === "string" ? requestBody.rideId : undefined;
+    const description = typeof requestBody.description === "string" ? requestBody.description.slice(0, 200) : undefined;
+    const guardService = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false } }
+    );
+    let amount: number;
+    if (rideId) {
+      // The fare comes from the saved ride, and only its passenger may pay for it.
+      const { data: ride } = await guardService.from("rides").select("price, passenger_id").eq("id", rideId).maybeSingle();
+      if (!ride || ride.passenger_id !== user.id) throw new Error("Ride not found");
+      amount = Number(ride.price);
+    } else {
+      // Manual collection without a ride is a staff action.
+      const { data: staff } = await guardService.from("user_roles").select("role")
+        .eq("user_id", user.id).eq("is_active", true).in("role", ["admin", "owner", "marshall"]);
+      if (!staff || staff.length === 0) throw new Error("Not allowed");
+      amount = Number(requestBody.amount);
+    }
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 50000) throw new Error("Invalid amount");
     logStep("Payment request validated", { amount, rideId });
 
     // Create Yoco checkout session

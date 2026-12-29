@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { maySendTo, forbidden } from '../_shared/guard.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -111,6 +112,10 @@ const handler = async (req: Request): Promise<Response> => {
     // Format phone number for SMS
     const formattedTo = to.startsWith('+') ? to : `+${to}`;
 
+    if (!(await maySendTo(user.id, formattedTo))) {
+      return forbidden(corsHeaders, 'You can only send messages to your own number');
+    }
+
     // Sanitize and add priority indicators
     const sanitized = sanitizeMessage(message);
     let prefixedMessage = sanitized;
@@ -140,7 +145,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Create basic auth header for Twilio
     const twilioAuthHeader = btoa(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`);
 
-    console.log(`Sending SMS to ${formattedTo}: ${prefixedMessage}`);
+    console.log('Sending SMS');
 
     // Send message via Twilio API
     const response = await fetch(twilioUrl, {

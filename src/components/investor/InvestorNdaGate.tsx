@@ -19,6 +19,8 @@ export interface InvestorAccessSession {
   company: string;
   email: string;
   acceptedAt: string;
+  /** Entry pass issued by the server; re-checked every time the room opens. */
+  sessionToken?: string;
 }
 
 const formSchema = z.object({
@@ -81,14 +83,25 @@ export const InvestorNdaGate = ({ children }: Props) => {
     let cancelled = false;
 
     const init = async () => {
+      // A saved entry is only trusted after the server confirms its pass.
       const existing = readInvestorSession();
-      if (existing) {
-        if (!cancelled) {
-          setSession(existing);
-          setChecked(true);
+      if (existing?.sessionToken) {
+        try {
+          const { data } = await supabase.functions.invoke("investor-access", {
+            body: { action: "session", sessionToken: existing.sessionToken },
+          });
+          if (data?.valid === true) {
+            if (!cancelled) {
+              setSession({ ...existing, fullName: data.fullName, company: data.company, email: data.email });
+              setChecked(true);
+            }
+            return;
+          }
+        } catch {
+          // fall through to the code gate
         }
-        return;
       }
+      if (existing) clearInvestorSession();
 
       // Owner/admin bypass: signed-in admins never need a code
       try {
@@ -156,6 +169,7 @@ export const InvestorNdaGate = ({ children }: Props) => {
         company: parsed.data.company ?? "",
         email: parsed.data.email,
         acceptedAt: new Date().toISOString(),
+        sessionToken: data.sessionToken,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       setSession(next);

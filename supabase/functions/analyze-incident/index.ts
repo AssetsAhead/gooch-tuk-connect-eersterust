@@ -79,7 +79,16 @@ serve(async (req) => {
     }
 
     const userId = claimsData.claims.sub;
-    console.log("Authenticated user:", userId);
+
+    // Incident analysis creates enforcement records, so it is for staff only.
+    const guardClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: staffRoles } = await guardClient.from("user_roles").select("role")
+      .eq("user_id", userId).eq("is_active", true).in("role", ["admin", "police", "marshall", "owner"]);
+    const callerRoles = (staffRoles ?? []).map((r: { role: string }) => r.role);
+    if (callerRoles.length === 0) {
+      return new Response(JSON.stringify({ error: "Not allowed" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     const rawBody = await req.json();
 
@@ -95,18 +104,25 @@ serve(async (req) => {
     // Validate URL format to prevent SSRF
     try {
       const parsedUrl = new URL(imageUrl);
-      if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
-        throw new Error('Invalid protocol');
+      // Only images kept in this project's own storage may be analysed.
+      if (parsedUrl.protocol !== 'https:' || parsedUrl.host !== new URL(supabaseUrl).host) {
+        throw new Error('Invalid host');
       }
     } catch {
       return new Response(
-        JSON.stringify({ error: "imageUrl must be a valid HTTP(S) URL" }),
+        JSON.stringify({ error: "imageUrl must point to an image stored in this app" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const captureId = typeof rawBody.captureId === 'string' && rawBody.captureId.length <= 36 
+    let captureId = typeof rawBody.captureId === 'string' && /^[0-9a-f-]{36}$/i.test(rawBody.captureId)
       ? rawBody.captureId : undefined;
+    if (captureId && !callerRoles.includes("admin") && !callerRoles.includes("police")) {
+      // Others may only attach results to a capture they made themselves.
+      const { data: ownCapture } = await guardClient.from("camera_captures").select("id")
+        .eq("id", captureId).eq("user_id", userId).maybeSingle();
+      if (!ownCapture) captureId = undefined;
+    }
     
     const location = rawBody.location && typeof rawBody.location === 'object' 
       ? rawBody.location : undefined;

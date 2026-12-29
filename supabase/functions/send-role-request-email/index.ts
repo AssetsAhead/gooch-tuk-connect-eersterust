@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.5";
 import { Resend } from "npm:resend@2.0.0";
+import { activeRoles, escapeHtml, forbidden } from "../_shared/guard.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
@@ -51,9 +52,13 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error("Unauthorized");
     }
 
-    const { requestId, userEmail, userId, requestedRole, status, verificationNotes }: NotificationRequest = await req.json();
-
-    console.log("Sending role request notifications:", { requestId, userEmail, userId, requestedRole, status });
+    const body: Partial<NotificationRequest> = await req.json();
+    const requestId = typeof body.requestId === "string" ? body.requestId : "";
+    if (!/^[0-9a-f-]{36}$/i.test(requestId)) {
+      return new Response(JSON.stringify({ error: "Invalid request" }), {
+        status: 400, headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
 
     // Fetch user phone number for SMS
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -63,6 +68,26 @@ const handler = async (req: Request): Promise<Response> => {
         persistSession: false,
       },
     });
+
+    // Everything about the message comes from the saved request, never from the caller.
+    const { data: roleRequest } = await supabaseServiceClient
+      .from("role_requests")
+      .select("id, user_id, requested_role, status, verification_notes")
+      .eq("id", requestId)
+      .maybeSingle();
+    if (!roleRequest) return forbidden(corsHeaders);
+
+    const isAdmin = (await activeRoles(user.id)).includes("admin");
+    const status = roleRequest.status as NotificationRequest["status"];
+    if (status === "pending" ? roleRequest.user_id !== user.id && !isAdmin : !isAdmin) {
+      return forbidden(corsHeaders);
+    }
+
+    const userId: string = roleRequest.user_id;
+    const { data: target } = await supabaseServiceClient.auth.admin.getUserById(userId);
+    const userEmail = target?.user?.email;
+    const requestedRole = escapeHtml(roleRequest.requested_role);
+    const verificationNotes = roleRequest.verification_notes ? escapeHtml(roleRequest.verification_notes) : "";
 
     const { data: profile } = await supabaseServiceClient
       .from("profiles")
@@ -109,7 +134,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     // Send email notification
-    const emailPromise = resend.emails.send({
+    const emailPromise = !userEmail ? Promise.resolve({ data: null, error: null } as any) : resend.emails.send({
       from: "PoortLink <onboarding@resend.dev>",
       to: [userEmail],
       subject: subject,
@@ -146,7 +171,7 @@ const handler = async (req: Request): Promise<Response> => {
       throw new Error("Failed to send email notification");
     }
 
-    console.log("Email sent successfully:", emailResult.value.data);
+    console.log("Role request email sent");
 
     // Check SMS result (non-critical)
     if (phoneNumber) {

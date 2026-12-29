@@ -55,7 +55,7 @@ function validatePhoneNumber(phone: string): boolean {
   // SA mobile numbers: +27 followed by 9 digits (total 12 chars)
   // Valid mobile prefixes: 6x, 7x, 8x
   const isValid = /^\+27[6-8][0-9]{8}$/.test(formatted);
-  console.log(`Phone validation: input="${phone}", formatted="${formatted}", valid=${isValid}`);
+  console.log(`Phone validation: valid=${isValid}`);
   return isValid;
 }
 
@@ -67,7 +67,7 @@ const handler = async (req: Request): Promise<Response> => {
 
   try {
     const { phone, action, code }: OTPRequest = await req.json();
-    console.log(`SMS OTP request: action=${action}, phone=${phone?.substring(0, 5)}***`);
+    console.log(`SMS OTP request: action=${action}`);
 
     if (!phone) {
       return new Response(
@@ -94,7 +94,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     if (action === 'send') {
       // Use Supabase's native phone OTP
-      console.log('Sending OTP via Supabase native phone auth to:', formattedPhone);
+      console.log('Sending OTP via Supabase native phone auth');
       
       const { error: otpError } = await supabase.auth.signInWithOtp({
         phone: formattedPhone,
@@ -123,7 +123,7 @@ const handler = async (req: Request): Promise<Response> => {
         cost_estimate: 0.75,
       });
 
-      console.log('OTP sent successfully via Supabase to:', formattedPhone);
+      console.log('OTP sent successfully via Supabase');
       return new Response(
         JSON.stringify({ success: true, message: 'Verification code sent' }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -137,7 +137,7 @@ const handler = async (req: Request): Promise<Response> => {
         );
       }
 
-      console.log('Verifying OTP via Supabase for:', formattedPhone);
+      console.log('Verifying OTP via Supabase');
 
       // Verify the OTP using Supabase's native method
       const { data: verifyData, error: verifyError } = await supabase.auth.verifyOtp({
@@ -173,11 +173,10 @@ const handler = async (req: Request): Promise<Response> => {
         .from('user_roles')
         .select('id')
         .eq('user_id', user.id)
-        .eq('is_active', true)
-        .limit(1);
+        .limit(1); // any role row, active or not: a switched-off role must stay off
 
       if (!existingRoles || existingRoles.length === 0) {
-        console.log('User has no active roles - granting passenger role');
+        console.log('User has no roles yet - granting passenger role');
         
         // Use upsert to avoid duplicate key errors
         const { error: roleError } = await supabase.from('user_roles').upsert({

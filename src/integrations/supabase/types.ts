@@ -1465,6 +1465,7 @@ export type Database = {
           full_name: string
           id: string
           ip_address: string | null
+          session_token: string | null
           user_agent: string | null
         }
         ComputedFields: never
@@ -1476,6 +1477,7 @@ export type Database = {
           full_name: string
           id?: string
           ip_address?: string | null
+          session_token?: string | null
           user_agent?: string | null
         }
         Update: {
@@ -1486,6 +1488,7 @@ export type Database = {
           full_name?: string
           id?: string
           ip_address?: string | null
+          session_token?: string | null
           user_agent?: string | null
         }
         Relationships: []
@@ -2632,6 +2635,7 @@ export type Database = {
           license_plate: string | null
           location: Json | null
           occurred_at: string
+          reputation_applied_at: string | null
           reputation_impact: number | null
           review_notes: string | null
           reviewed_at: string | null
@@ -2661,6 +2665,7 @@ export type Database = {
           license_plate?: string | null
           location?: Json | null
           occurred_at?: string
+          reputation_applied_at?: string | null
           reputation_impact?: number | null
           review_notes?: string | null
           reviewed_at?: string | null
@@ -2689,6 +2694,7 @@ export type Database = {
           license_plate?: string | null
           location?: Json | null
           occurred_at?: string
+          reputation_applied_at?: string | null
           reputation_impact?: number | null
           review_notes?: string | null
           reviewed_at?: string | null

@@ -36,6 +36,16 @@ serve(async (req) => {
     }
 
     const userId = claimsData.claims.sub;
+    {
+      // Fleet-wide reports are for admins only.
+      const adminCheck = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const { data: adminRole } = await adminCheck.from("user_roles").select("role")
+        .eq("user_id", userId).eq("role", "admin").eq("is_active", true).maybeSingle();
+      if (!adminRole) {
+        return new Response(JSON.stringify({ error: "Only admins can generate DOT reports" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
     const rawBody = await req.json();
 
     // Input validation

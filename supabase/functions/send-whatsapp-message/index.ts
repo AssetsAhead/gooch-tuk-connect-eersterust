@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { maySendTo, forbidden } from '../_shared/guard.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -139,6 +140,10 @@ const handler = async (req: Request): Promise<Response> => {
     // Format phone number for WhatsApp
     const formattedTo = to.startsWith('whatsapp:') ? to : `whatsapp:${to}`;
 
+    if (!(await maySendTo(user.id, formattedTo))) {
+      return forbidden(corsHeaders, 'You can only send messages to your own number');
+    }
+
     let messageBody = '';
     
     if (templateName) {
@@ -177,7 +182,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Create basic auth header for Twilio
     const twilioAuthHeader = btoa(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`);
 
-    console.log(`Sending WhatsApp message to ${formattedTo}: ${messageBody}`);
+    console.log('Sending WhatsApp message');
 
     // Send message via Twilio API
     const response = await fetch(twilioUrl, {
