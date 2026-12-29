@@ -9,6 +9,8 @@ export const ADMIN_ONLY_PATHS = [
   "/patent-state-machine",
   "/cost-breakdown",
   "/investor/bare-minimum",
+  "/dot-presentation",
+  "/franchise-options",
 ] as const;
 
 /** Working screens for staff roles (admins always get in). */

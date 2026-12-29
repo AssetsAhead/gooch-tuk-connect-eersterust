@@ -12,6 +12,8 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /dot-presentation
+Disallow: /franchise-options
 Disallow: /cipc-tracker
 Disallow: /operating-license-application
 Disallow: /form-9a

@@ -193,8 +193,8 @@ const App = () => {
                 <Route path="/investor/eswatini" element={<InvestorEswatini />} />
                 <Route path="/legal/nda" element={<LegalNDA />} />
                 <Route path="/legal/revenue-share" element={<LegalRevenueShareAgreement />} />
-                <Route path="/dot-presentation" element={<DOTPresentation />} />
-                <Route path="/franchise-options" element={<FranchiseOptions />} />
+                <Route path="/dot-presentation" element={<ProtectedRoute requiredRole={['admin']}><DOTPresentation /></ProtectedRoute>} />
+                <Route path="/franchise-options" element={<ProtectedRoute requiredRole={['admin']}><FranchiseOptions /></ProtectedRoute>} />
                 <Route path="/dot-road-competency-pilot" element={<DOTRoadCompetencyPilot />} />
                 <Route path="/cost-breakdown" element={<ProtectedRoute requiredRole={['admin']}><CostBreakdown /></ProtectedRoute>} />
                 <Route path="/infringement-monitoring" element={

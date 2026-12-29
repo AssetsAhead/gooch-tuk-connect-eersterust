@@ -13,7 +13,6 @@ MojaRide is a multi-role transport platform (passengers, drivers, vehicle owners
 - [Community Safety](/community-safety): Community safety partnership programme.
 - [Business Portal](/business-portal): Corporate accounts and fleet partnerships.
 - [Community Announcements](/community-announcements): Public updates and notices.
-- [DOT Presentation](/dot-presentation): Department of Transport stakeholder deck.
 
 ## Investor
 

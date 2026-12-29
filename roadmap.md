@@ -14,4 +14,4 @@
 - [ ] Investor room content still ships in the page code — move it server-side for true confidentiality
 - [ ] Leaked-password check: owner must switch on in the Supabase dashboard (Auth settings)
 - [ ] Old notifications test fails (broken mock, predates this work)
-- [ ] Waiting on owner: which extra pages to lock (investor, DOT presentation, franchise, business)
+- [x] Lock DOT presentation and Franchise options to admins (owner chose these; investor and business pages stay open)
