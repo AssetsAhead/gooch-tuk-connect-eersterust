@@ -14,7 +14,8 @@ import {
   Lock,
   Play,
   Radio,
-      TrendingUp,
+      ShieldCheck,
+  TrendingUp,
   Truck,
 } from "lucide-react";
 import { InvestorRoute } from "@/components/investor/InvestorRoute";
