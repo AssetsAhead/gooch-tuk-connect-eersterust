@@ -15,7 +15,7 @@ export const GlobalPanicButton = () => {
   const [cooldownTimer, setCooldownTimer] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingConsent, setRecordingConsent] = useState(false);
-  const { user, isLawEnforcement } = useSecureAuth();
+  const { user } = useSecureAuth();
   const { toast } = useToast();
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordingChunksRef = useRef<Blob[]>([]);
@@ -241,12 +241,6 @@ export const GlobalPanicButton = () => {
     });
   };
 
-  // Don't show on auth pages or landing page
-  const currentPath = window.location.pathname;
-  if (currentPath === '/' || currentPath.startsWith('/auth') || currentPath === '/register-complete') {
-    return null;
-  }
-
   if (isPressed) {
     return (
       <div className="fixed top-4 right-4 z-50 max-w-sm">
@@ -300,7 +294,8 @@ export const GlobalPanicButton = () => {
       <Button
         onClick={handlePanicPress}
         disabled={cooldownActive}
-        className={`fixed bottom-6 right-6 z-50 h-14 w-14 rounded-full shadow-lg transition-all hover:scale-110 ${
+        aria-label="Panic — emergency help"
+        className={`fixed right-4 z-50 h-14 min-w-28 gap-2 rounded-full px-4 shadow-lg transition-all bottom-[calc(1.5rem+env(safe-area-inset-bottom))] ${
           cooldownActive 
             ? 'bg-muted text-muted-foreground cursor-not-allowed' 
             : 'bg-danger hover:bg-danger/90 text-white animate-pulse'
@@ -310,25 +305,26 @@ export const GlobalPanicButton = () => {
         {cooldownActive ? (
           <span className="text-sm font-bold">{cooldownTimer}</span>
         ) : (
-          <AlertTriangle className="h-6 w-6" />
+          <><AlertTriangle className="h-6 w-6" aria-hidden="true" /><span className="font-bold">Panic</span></>
         )}
       </Button>
 
       <AlertDialog open={showConfirmation} onOpenChange={setShowConfirmation}>
-        <AlertDialogContent>
+        <AlertDialogContent className="max-h-[85dvh] overflow-y-auto">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center space-x-2 text-danger">
               <AlertTriangle className="h-5 w-5" />
-              <span>Confirm Emergency Alert</span>
+              <span>{user ? 'Confirm Emergency Alert' : 'Emergency help'}</span>
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you in immediate danger and need emergency assistance? This will:
+            <AlertDialogDescription asChild>
+              <div>
+              {user ? 'If you are in immediate danger, call 112. The app broadcast is not a substitute for calling emergency services.' : 'If you are in immediate danger, call 112 now. You do not need to sign in to make the call. Opening this panel does not send an alert or your location.'}
+              {user && <>
               <ul className="mt-2 space-y-1 text-sm">
-                <li>• Alert nearby community members and drivers</li>
-                <li>• Send your location to emergency responders</li>
-                {isLawEnforcement() && <li>• Trigger law enforcement protocols</li>}
-                <li>• Broadcast emergency signal to security networks</li>
+                <li>• Attempt an emergency broadcast through Marshal Radio</li>
+                <li>• Request location and microphone access for the broadcast</li>
               </ul>
+              </>}
 
               {/* National emergency number — works without airtime or data */}
               <a
@@ -370,7 +366,7 @@ export const GlobalPanicButton = () => {
                 </div>
               </div>
               
-              <div className="mt-3 p-3 bg-info/10 rounded border border-info/30">
+              {user && <div className="mt-3 p-3 bg-info/10 rounded border border-info/30">
                 <div className="flex items-center space-x-2 mb-2">
                   <input 
                     type="checkbox" 
@@ -384,13 +380,14 @@ export const GlobalPanicButton = () => {
                   </label>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Capture 30s audio, photo, and location for evidence. Data is encrypted and only shared with emergency responders.
+                  Request additional audio, photo, and location capture. Responder attendance is not confirmed by this app.
                 </p>
-              </div>
+              </div>}
               
               <p className="mt-2 font-semibold text-warning">
                 Only use in genuine emergencies to avoid overwhelming responders.
               </p>
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -398,15 +395,15 @@ export const GlobalPanicButton = () => {
               onClick={() => setShowConfirmation(false)}
               variant="outline"
             >
-              Cancel
+              Close
             </Button>
-            <Button
+            {user && <Button
               onClick={confirmPanic}
               className="bg-danger hover:bg-danger/90 text-white"
             >
               <AlertTriangle className="h-4 w-4 mr-2" />
               YES - SEND EMERGENCY ALERT
-            </Button>
+            </Button>}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
