@@ -1456,6 +1456,46 @@ export type Database = {
         }
         Relationships: []
       }
+      investor_members: {
+        Row: {
+          accepted_at: string
+          company: string | null
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          ip_address: string | null
+          revoked_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          company?: string | null
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+          ip_address?: string | null
+          revoked_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          company?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          ip_address?: string | null
+          revoked_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       investor_nda_acceptances: {
         Row: {
           accepted_at: string
@@ -3505,6 +3545,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      is_active_investor: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_current_user_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean

@@ -1,26 +1,9 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-api-version",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Max-Age": "86400",
-  Vary: "Origin",
-};
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-
-const clean = (v: unknown, max: number) =>
-  typeof v === "string" ? v.trim().slice(0, max) : "";
-
-const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
+import { verifiedInvestorIdentity } from "./eligibility.ts";
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 // ---- Alerting (best effort, never blocks the user flow) ----
 const alertOwner = async (subject: string, lines: string[]) => {
   const text = `${subject}\n\n${lines.join("\n")}`;
@@ -87,232 +70,45 @@ const alertOwner = async (subject: string, lines: string[]) => {
 };
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-
   try {
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-      { auth: { persistSession: false } },
-    );
-
-    const body = await req.json().catch(() => ({}));
-    const action = clean(body.action, 20);
-
-    const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-      req.headers.get("cf-connecting-ip") ??
-      null;
-    const userAgent = clean(req.headers.get("user-agent"), 400) || null;
-
-    // ---------- Re-check an entry pass issued when the NDA was accepted ----------
-    if (action === "session") {
-      const token = clean(body.sessionToken, 100);
-      if (token.length < 32) return json({ valid: false }, 403);
-      const { data: pass } = await supabase
-        .from("investor_nda_acceptances")
-        .select("full_name, company, email, accepted_at")
-        .eq("session_token", token)
-        .gt("accepted_at", new Date(Date.now() - 30 * 86400000).toISOString())
-        .maybeSingle();
-      if (!pass) return json({ valid: false }, 403);
-      return json({ valid: true, fullName: pass.full_name, company: pass.company ?? "", email: pass.email, acceptedAt: pass.accepted_at });
+    const body = await req.json();
+    if (!["join", "status"].includes(body.action)) return json({ error: "Registration is required. Old codes and room passes are retired." }, 403);
+    const auth = req.headers.get("Authorization") || "";
+    const caller = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
+    const { data: { user }, error: authError } = await caller.auth.getUser();
+    if (authError || !user) return json({ error: "Register or sign in to continue" }, 401);
+    const { data: admin } = await caller.rpc("is_current_user_admin");
+    if (admin === true) return json({ admin: true, verified: true });
+    let autoConfirm: boolean | null = null;
+    try {
+      const settings = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/settings`, { headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY")! } });
+      if (settings.ok) autoConfirm = (await settings.json()).mailer_autoconfirm;
+    } catch { /* Fail closed. */ }
+    // getUser above has validated this bearer with Auth before reading its signed claims.
+    let methods: string[] = [];
+    try {
+      const part = auth.replace(/^Bearer /i, "").split(".")[1];
+      const claims = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
+      if (claims.sub === user.id) methods = (claims.amr || []).map((m: { method: string }) => m.method);
+    } catch { /* No proof means no membership. */ }
+    const { data: member, error: readError } = await caller.from("investor_members").select("full_name,company,email,accepted_at,revoked_at").eq("user_id", user.id).maybeSingle();
+    if (readError) return json({ error: "Could not check membership" }, 500);
+    const verified = !!(member && member.email === user.email) || verifiedInvestorIdentity(user, autoConfirm, methods);
+    if (body.action === "status") return json({ verified, member });
+    if (member?.revoked_at) return json({ error: "Your investor access has been removed" }, 403);
+    if (!verified) return json({ error: "A verified email is required. Use Continue with Google, or confirm your email when email confirmation is enabled." }, 403);
+    const parsed = z.object({ fullName: z.string().trim().min(2).max(120), company: z.string().trim().max(160).optional(), agreed: z.literal(true) }).safeParse(body);
+    if (!parsed.success) return json({ error: "Enter your full name and accept the confidentiality terms" }, 400);
+    if (member) return json({ joined: true });
+    const service = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const { error } = await service.from("investor_members").insert({ user_id: user.id, full_name: parsed.data.fullName, company: parsed.data.company || null, email: user.email!, ip_address: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null });
+    if (error) {
+      if (error.code === "23505") return json({ error: "Membership already exists; refresh to check your access" }, 409);
+      return json({ error: "Could not record your registration" }, 500);
     }
-
-    // ---------- Self-service entry: details + confidentiality terms, no code ----------
-    if (action === "enter") {
-      const fullName = clean(body.fullName, 120);
-      const email = clean(body.email, 255).toLowerCase();
-      const company = clean(body.company, 160);
-
-      if (fullName.length < 2) return json({ error: "Please enter your full name" }, 400);
-      if (!isEmail(email)) return json({ error: "Please enter a valid email address" }, 400);
-      if (body.agreed !== true) return json({ error: "Please accept the confidentiality terms" }, 400);
-
-      const sessionToken = crypto.randomUUID() + crypto.randomUUID();
-      const { error: enterError } = await supabase.from("investor_nda_acceptances").insert({
-        session_token: sessionToken,
-        full_name: fullName,
-        company: company || null,
-        email,
-        access_code: "SELF-SERVICE",
-        ip_address: ip,
-        user_agent: userAgent,
-      });
-      if (enterError) {
-        console.error("self-service acceptance failed", enterError.message);
-        return json({ error: "Could not record your acceptance" }, 500);
-      }
-
-      await alertOwner("Investor entered the room", [
-        `Name: ${fullName}`,
-        `Company: ${company || "-"}`,
-        `Email: ${email}`,
-        "Entry: self-service (accepted the confidentiality terms)",
-      ]);
-
-      return json({ valid: true, accepted: true, sessionToken });
-    }
-
-    // ---------- Request access (no code required) ----------
-    if (action === "request") {
-      const fullName = clean(body.fullName, 120);
-      const email = clean(body.email, 255).toLowerCase();
-      const company = clean(body.company, 160);
-      const phone = clean(body.phone, 40);
-      const message = clean(body.message, 800);
-
-      if (fullName.length < 2) return json({ error: "Please enter your full name" }, 400);
-      if (!isEmail(email)) return json({ error: "Please enter a valid email address" }, 400);
-
-      // light throttle: max 3 pending requests per email
-      const { count } = await supabase
-        .from("investor_access_requests")
-        .select("id", { count: "exact", head: true })
-        .eq("email", email)
-        .eq("status", "pending");
-
-      if ((count ?? 0) >= 3) {
-        return json({ requested: true, throttled: true });
-      }
-
-      const { error: reqError } = await supabase
-        .from("investor_access_requests")
-        .insert({
-          full_name: fullName,
-          company: company || null,
-          email,
-          phone: phone || null,
-          message: message || null,
-          ip_address: ip,
-          user_agent: userAgent,
-        });
-
-      if (reqError) {
-        console.error("request insert failed", reqError.message);
-        return json({ error: "Could not send your request right now" }, 500);
-      }
-
-      await alertOwner("New investor access request", [
-        `Name: ${fullName}`,
-        `Company: ${company || "-"}`,
-        `Email: ${email}`,
-        `Phone: ${phone || "-"}`,
-        message ? `Message: ${message}` : "",
-        "",
-        "Approve and issue a code in the app: /investor-access",
-      ].filter(Boolean));
-
-      return json({ requested: true });
-    }
-
-    // ---------- Verify / accept a code ----------
-    const code = clean(body.code, 64).toUpperCase();
-    if (!code) return json({ error: "Access code is required" }, 400);
-
-    const { data: codeRow, error: codeError } = await supabase
-      .from("investor_access_codes")
-      .select(
-        "id, code, is_active, expires_at, investor_email, investor_name, max_uses, used_count",
-      )
-      .eq("code", code)
-      .maybeSingle();
-
-    if (codeError) {
-      console.error("code lookup failed", codeError.message);
-      return json({ error: "Could not check that code right now" }, 500);
-    }
-
-    const notExpired =
-      !codeRow?.expires_at || new Date(codeRow.expires_at) > new Date();
-    const usesLeft =
-      !codeRow || (codeRow.max_uses ?? 1) > (codeRow.used_count ?? 0);
-
-    const valid = !!codeRow && codeRow.is_active === true && notExpired && usesLeft;
-
-    if (!valid) {
-      if (codeRow && !usesLeft) {
-        await alertOwner("Investor code reuse blocked", [
-          `Code: ${code}`,
-          `Issued to: ${codeRow.investor_name ?? "-"} (${codeRow.investor_email ?? "-"})`,
-          "Someone tried to use it after its allowed uses were spent.",
-        ]);
-        return json(
-          { valid: false, error: "This code has already been used. Please request access again." },
-          403,
-        );
-      }
-      return json({ valid: false, error: "That access code is not valid" }, 403);
-    }
-
-    if (action === "verify") return json({ valid: true });
-
-    if (action === "accept") {
-      const fullName = clean(body.fullName, 120);
-      const email = clean(body.email, 255).toLowerCase();
-      const company = clean(body.company, 160);
-
-      if (fullName.length < 2) return json({ error: "Please enter your full name" }, 400);
-      if (!isEmail(email)) return json({ error: "Please enter a valid email address" }, 400);
-
-      // Personal codes are bound to the invited email address
-      if (codeRow.investor_email && codeRow.investor_email.toLowerCase() !== email) {
-        await alertOwner("Investor code used with the wrong email", [
-          `Code: ${code}`,
-          `Issued to: ${codeRow.investor_email}`,
-          `Attempted by: ${fullName} <${email}>`,
-        ]);
-        return json(
-          {
-            valid: false,
-            error: "This code was issued to a different email address.",
-          },
-          403,
-        );
-      }
-
-      const sessionToken = crypto.randomUUID() + crypto.randomUUID();
-      const { error: insertError } = await supabase
-        .from("investor_nda_acceptances")
-        .insert({
-          session_token: sessionToken,
-          full_name: fullName,
-          company: company || null,
-          email,
-          access_code: code,
-          ip_address: ip,
-          user_agent: userAgent,
-        });
-
-      if (insertError) {
-        console.error("acceptance insert failed", insertError.message);
-        return json({ error: "Could not record your acceptance" }, 500);
-      }
-
-      const nextCount = (codeRow.used_count ?? 0) + 1;
-      await supabase
-        .from("investor_access_codes")
-        .update({
-          used_count: nextCount,
-          last_used_at: new Date().toISOString(),
-          is_active: nextCount >= (codeRow.max_uses ?? 1) ? false : true,
-        })
-        .eq("id", codeRow.id);
-
-      await alertOwner("Investor entered the room", [
-        `Name: ${fullName}`,
-        `Company: ${company || "-"}`,
-        `Email: ${email}`,
-        `Code: ${code} (use ${nextCount} of ${codeRow.max_uses ?? 1})`,
-      ]);
-
-      return json({ valid: true, accepted: true, sessionToken });
-    }
-
-    return json({ error: "Unknown action" }, 400);
-  } catch (err) {
-    console.error("investor-access error", err instanceof Error ? err.message : err);
-    return json({ error: "Unexpected error" }, 500);
-  }
+    await alertOwner("Registered investor joined", [`Name: ${parsed.data.fullName}`, `Company: ${parsed.data.company || "-"}`, `Email: ${user.email}`, "Verified account; confidentiality terms accepted."]);
+    return json({ joined: true });
+  } catch { return json({ error: "Could not process your request" }, 400); }
 });

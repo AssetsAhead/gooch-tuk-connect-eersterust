@@ -1,0 +1,1 @@
+ALTER FUNCTION public.is_active_investor() SECURITY INVOKER;

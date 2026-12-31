@@ -1,3 +1,4 @@
+import { useSecureAuth } from "@/hooks/useSecureAuth";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, FileText, Users, Car, CreditCard, Shield, Home, MapPin, Building, BarChart, Zap, Globe, Heart, Briefcase, Scale, DollarSign, Bell, Lock } from "lucide-react";
@@ -62,6 +63,7 @@ export const SearchCommand = ({ role }: SearchCommandProps) => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { hasRole, isAdmin } = useSecureAuth();
 
   // Keyboard shortcut
   useEffect(() => {
@@ -77,13 +79,14 @@ export const SearchCommand = ({ role }: SearchCommandProps) => {
 
   // Filter & rank items based on query
   const filteredItems = useMemo(() => {
-    if (!query) return ALL_SEARCHABLE_ITEMS;
-    return ALL_SEARCHABLE_ITEMS
+    const accessible = ALL_SEARCHABLE_ITEMS.filter(item => !item.roles?.length || isAdmin() || item.roles.some(hasRole));
+    if (!query) return accessible;
+    return accessible
       .map((item) => ({ item, score: scoreMatch(item, query) }))
       .filter(({ score }) => score > 0)
       .sort((a, b) => b.score - a.score)
       .map(({ item }) => item);
-  }, [query]);
+  }, [query, hasRole, isAdmin]);
 
   // Group by category
   const grouped = useMemo(() => {

@@ -1,3 +1,4 @@
+import { ADMIN_ONLY_PATHS, INVESTOR_ROOM_PATHS } from "@/lib/pageAccess";
 import { NavigateFunction } from "react-router-dom";
 
 export interface SearchableItem {
@@ -11,7 +12,7 @@ export interface SearchableItem {
 }
 
 // Every route and feature in the app, with rich keywords for deep search
-export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
+const items: SearchableItem[] = [
   // ── Core Dashboards ──
   { id: 'home', title: 'Home / Landing Page', subtitle: 'Main landing page', category: 'Navigation', keywords: ['home', 'landing', 'index', 'start', 'welcome'], path: '/' },
   { id: 'dashboard', title: 'Dashboard', subtitle: 'Role-based main dashboard', category: 'Navigation', keywords: ['dashboard', 'main', 'overview', 'hub'], path: '/dashboard' },
@@ -119,3 +120,5 @@ export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = [
   // ── Trust & Passenger Rights ──
   { id: 'passenger-rights', title: 'Passenger Freedom of Choice', subtitle: 'NTA-aligned stance on no forced patronage and anti-intimidation', category: 'Trust', keywords: ['passenger', 'rights', 'freedom', 'choice', 'nta', 'national taxi alliance', 'intimidation', 'patronage', 'commuter', 'trust', 'compliance'], path: '/passenger-rights' },
 ];
+
+export const ALL_SEARCHABLE_ITEMS: SearchableItem[] = items.filter(i => !(INVESTOR_ROOM_PATHS as readonly string[]).includes(i.path)).map(i => (ADMIN_ONLY_PATHS as readonly string[]).includes(i.path) ? { ...i, roles: ["admin"] } : i);

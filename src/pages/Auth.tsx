@@ -1,3 +1,5 @@
+import { InvestorAuth } from "@/components/investor/InvestorAuth";
+import { INVESTOR_ROOM_PATHS } from "@/lib/pageAccess";
 import React, { useState } from 'react';
 import { useParams, Navigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -74,6 +76,8 @@ export const AuthPage = () => {
     );
   }
 
+
+  if (safeNext && (INVESTOR_ROOM_PATHS as readonly string[]).includes(safeNext)) return <InvestorAuth next={safeNext} />;
 
   const onPhoneAuth = async () => {
     const formattedPhone = phone.startsWith('+27') ? phone : `+27${phone.replace(/^0/, '')}`;

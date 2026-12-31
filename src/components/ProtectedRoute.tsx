@@ -28,6 +28,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     );
   }
 
+  // Backroom pages never accept a browser-stored demo role.
+  if (requiredRole?.length === 1 && requiredRole[0] === 'admin' && !user) {
+    return <Navigate to="/auth" replace />;
+  }
+
   // If not authenticated, allow demo users to pass; otherwise redirect to auth
   if (!user && !isDemo) {
     console.warn('ProtectedRoute: redirecting to /auth', { path: location.pathname });

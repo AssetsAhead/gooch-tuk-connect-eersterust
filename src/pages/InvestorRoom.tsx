@@ -14,12 +14,11 @@ import {
   Lock,
   Play,
   Radio,
-  ScrollText,
-  ShieldCheck,
-  TrendingUp,
+      TrendingUp,
   Truck,
 } from "lucide-react";
-import { InvestorNdaGate, clearInvestorSession } from "@/components/investor/InvestorNdaGate";
+import { InvestorRoute } from "@/components/investor/InvestorRoute";
+import { supabase } from "@/integrations/supabase/client";
 import investorPitchVideo from "@/assets/TukConnect_Investor_Pitch.mp4.asset.json";
 import investorPitchPoster from "@/assets/TukConnect_Investor_Pitch_poster.jpg.asset.json";
 
@@ -59,7 +58,7 @@ const sections: RoomSection[] = [
       },
       {
         title: "R1M Scale Funding",
-        description: "20% equity to expand beyond the pilot rank.",
+        description: "20% equity to expand beyond the pilot loading zone.",
         to: "/investor/scale-funding",
         icon: TrendingUp,
       },
@@ -75,18 +74,6 @@ const sections: RoomSection[] = [
         to: "/investor/hardware-only",
         icon: Radio,
       },
-      {
-        title: "R2,000 Bridge Runway",
-        description: "The immediate month-to-month need, at 0% equity.",
-        to: "/investor/bare-minimum",
-        icon: Banknote,
-      },
-      {
-        title: "Cost Breakdown",
-        description: "Year one running costs for the ten-vehicle pilot, line by line.",
-        to: "/cost-breakdown",
-        icon: ScrollText,
-      },
     ],
   },
   {
@@ -96,29 +83,17 @@ const sections: RoomSection[] = [
     links: [
       {
         title: "Eersterust Pilot",
-        description: "The five live stations: rank queue, dashcam, panic, incidents, marshal radio.",
+        description: "The five live stations: loading-zone queue, dashcam, panic, incidents, marshal radio.",
         to: "/pilot",
         icon: Gauge,
         tag: "Live",
-      },
-      {
-        title: "Traffic Brain",
-        description: "Queues, incidents and fleet status fused into one real-time timeline.",
-        to: "/traffic-brain",
-        icon: Gauge,
-      },
-      {
-        title: "Drive-to-Own Pathway",
-        description: "How drivers earn vehicle ownership, and why retention follows.",
-        to: "/drive-to-own",
-        icon: Truck,
       },
     ],
   },
   {
     step: "3",
     title: "How it scales",
-    blurb: "From one rank to a national umbrella, with the pricing behind it.",
+    blurb: "From one loading zone to a national umbrella, with the pricing behind it.",
     links: [
       {
         title: "Franchise & Licensing Options",
@@ -153,18 +128,6 @@ const sections: RoomSection[] = [
         icon: Landmark,
         tag: "Regulatory",
       },
-      {
-        title: "Road Competency Pilot",
-        description: "Sanctioned licensing pilot: qualifying drivers through real driving data.",
-        to: "/dot-road-competency-pilot",
-        icon: ShieldCheck,
-      },
-      {
-        title: "Compliance Position",
-        description: "Operating licences, POPIA and the bodies involved.",
-        to: "/compliance",
-        icon: ShieldCheck,
-      },
     ],
   },
   {
@@ -190,7 +153,7 @@ const sections: RoomSection[] = [
 
 const InvestorRoom = () => {
   return (
-    <InvestorNdaGate>
+    <InvestorRoute>
       {(session) => (
         <div className="min-h-screen bg-background">
           {/* Confidential bar */}
@@ -205,8 +168,7 @@ const InvestorRoom = () => {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  clearInvestorSession();
-                  window.location.reload();
+                  void supabase.auth.signOut();
                 }}
               >
                 End session
@@ -419,7 +381,7 @@ const InvestorRoom = () => {
           </footer>
         </div>
       )}
-    </InvestorNdaGate>
+    </InvestorRoute>
   );
 };
 

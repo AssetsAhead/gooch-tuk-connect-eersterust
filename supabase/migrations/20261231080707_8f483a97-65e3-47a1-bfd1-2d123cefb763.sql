@@ -1,0 +1,11 @@
+CREATE TABLE public.investor_members (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL UNIQUE, full_name text NOT NULL, company text, email text NOT NULL, accepted_at timestamptz NOT NULL DEFAULT now(), revoked_at timestamptz, ip_address text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT ON public.investor_members TO authenticated;
+GRANT UPDATE (revoked_at) ON public.investor_members TO authenticated;
+GRANT ALL ON public.investor_members TO service_role;
+ALTER TABLE public.investor_members ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Read own membership or administer" ON public.investor_members FOR SELECT TO authenticated USING (user_id = (select auth.uid()) OR (select public.has_role(auth.uid(), 'admin')));
+CREATE POLICY "Admins manage investor access" ON public.investor_members FOR UPDATE TO authenticated USING ((select public.has_role(auth.uid(), 'admin'))) WITH CHECK ((select public.has_role(auth.uid(), 'admin')));
+CREATE TRIGGER investor_members_updated BEFORE UPDATE ON public.investor_members FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+CREATE OR REPLACE FUNCTION public.is_active_investor() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT EXISTS (SELECT 1 FROM public.investor_members WHERE user_id = auth.uid() AND revoked_at IS NULL) $$;
+REVOKE ALL ON FUNCTION public.is_active_investor() FROM public, anon;
+GRANT EXECUTE ON FUNCTION public.is_active_investor() TO authenticated, service_role;

@@ -147,14 +147,9 @@ const Index = () => {
                   🚀 Join Pilot
                 </Button>
               </Link>
-              <Link to="/investor">
+              <Link to="/auth?next=%2Finvestor-room">
                 <Button className="w-full bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-white font-bold py-3 px-4 text-sm md:text-base">
-                  💼 Investors
-                </Button>
-              </Link>
-              <Link to="/business-portal">
-                <Button className="w-full bg-sa-green hover:bg-sa-green-light text-white font-bold py-3 px-4 text-sm md:text-base">
-                  🏢 Business
+                  💼 Investor sign-in
                 </Button>
               </Link>
               <Link to="/community-safety">

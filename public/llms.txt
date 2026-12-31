@@ -11,17 +11,9 @@ MojaRide is a multi-role transport platform (passengers, drivers, vehicle owners
 - [Owner Pitch](/owner-pitch): Conversion pitch for taxi owners considering the platform.
 - [Passenger Rights](/passenger-rights): NTA-aligned passenger protections and complaint channels.
 - [Community Safety](/community-safety): Community safety partnership programme.
-- [Business Portal](/business-portal): Corporate accounts and fleet partnerships.
 - [Community Announcements](/community-announcements): Public updates and notices.
 
-## Investor
 
-- [Investor Portal](/investor): Investment tiers and proposals overview.
-- [R2M Fleet](/investor/r2m-fleet): Fleet acquisition investment tier.
-- [Hardware Only](/investor/hardware-only): Hardware-financing investment tier.
-- [Scale Funding](/investor/scale-funding): Scale-stage funding proposal.
-- [Hybrid Funding](/investor/hybrid-funding): Hybrid SaaS + fleet proposal.
-- [eSwatini Expansion](/investor/eswatini): Moving eSwatini cross-border expansion.
 
 ## Optional
 

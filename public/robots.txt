@@ -1,30 +1,34 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
 User-agent: *
 Allow: /
-Disallow: /dot-presentation
-Disallow: /franchise-options
+Disallow: /business-portal
 Disallow: /cipc-tracker
-Disallow: /operating-license-application
-Disallow: /form-9a
 Disallow: /compliance
-Disallow: /regulatory-registration
-Disallow: /insurance-shortlist
-Disallow: /patent-state-machine
 Disallow: /cost-breakdown
-Disallow: /investor/bare-minimum
-Disallow: /fleet-vehicles
 Disallow: /dashcam
+Disallow: /dot-presentation
+Disallow: /dot-road-competency-pilot
+Disallow: /drive-to-own
+Disallow: /drive-to-own/vs-moove
+Disallow: /fleet-vehicles
+Disallow: /form-9a
+Disallow: /franchise-options
+Disallow: /insurance-shortlist
+Disallow: /investor
+Disallow: /investor-access
+Disallow: /investor-room
+Disallow: /investor/bare-minimum
+Disallow: /investor/eswatini
+Disallow: /investor/hardware-only
+Disallow: /investor/hybrid-funding
+Disallow: /investor/r2m-fleet
+Disallow: /investor/scale-funding
+Disallow: /legal/nda
+Disallow: /legal/revenue-share
 Disallow: /marshal-radio
+Disallow: /operating-license-application
+Disallow: /patent-state-machine
+Disallow: /pilot
+Disallow: /regulatory-registration
+Disallow: /remote
 
 Sitemap: https://tukconnect.lovable.app/sitemap.xml

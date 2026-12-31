@@ -645,12 +645,6 @@ const FranchiseOptions = () => {
           <Button variant="outline" asChild>
             <Link to="/dot-presentation">DOT Presentation</Link>
           </Button>
-          <Button variant="outline" asChild>
-            <Link to="/dot-road-competency-pilot">Road Competency Pilot</Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link to="/cost-breakdown">Cost Breakdown</Link>
-          </Button>
         </div>
       </div>
 

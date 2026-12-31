@@ -242,11 +242,6 @@ const DOTPresentation = () => {
               <FileDown className="mr-2 h-4 w-4" /> Download DOT Proposal PDF
             </Button>
             <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10" asChild>
-              <Link to="/dot-road-competency-pilot">
-                <GraduationCap className="mr-2 h-4 w-4" /> Road Competency Pilot Concept
-              </Link>
-            </Button>
-            <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10" asChild>
               <Link to="/franchise-options">
                 <FileDown className="mr-2 h-4 w-4" /> Franchise Options Menu
               </Link>
@@ -382,11 +377,6 @@ const DOTPresentation = () => {
               <FileDown className="mr-2 h-4 w-4" /> Download Full Proposal
             </Button>
             <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10" asChild>
-              <Link to="/dot-road-competency-pilot">
-                <GraduationCap className="mr-2 h-4 w-4" /> Road Competency Pilot Concept
-              </Link>
-            </Button>
-            <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10" asChild>
               <Link to="/investor">
                 <TrendingUp className="mr-2 h-4 w-4" /> View Investment Details
               </Link>
@@ -402,7 +392,6 @@ const DOTPresentation = () => {
           <div className="flex justify-center gap-4">
             <Link to="/" className="hover:text-primary">Home</Link>
             <Link to="/investor" className="hover:text-primary">Investor Portal</Link>
-            <Link to="/compliance" className="hover:text-primary">Compliance</Link>
           </div>
         </div>
       </footer>
