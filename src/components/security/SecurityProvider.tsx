@@ -1,6 +1,5 @@
 import React from 'react';
 import { SessionMonitor } from './SessionMonitor';
-import { PanicTrigger } from './PanicTrigger';
 import { useSecurityMonitoring } from '@/hooks/useSecurityMonitoring';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -18,7 +17,6 @@ export const SecurityProvider: React.FC<SecurityProviderProps> = ({ children }) 
       {user && (
         <>
           <SessionMonitor />
-          <PanicTrigger />
         </>
       )}
     </>

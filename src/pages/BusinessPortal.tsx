@@ -77,7 +77,7 @@ const BusinessPortal = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
       {/* Quick Home FAB - navigates to dashboard */}
-      <div className="fixed bottom-4 right-4 z-50">
+      <div className="fixed bottom-24 right-4 z-40">
         <Link to="/dashboard">
           <Button variant="secondary" className="shadow-lg" aria-label="Dashboard">
             Dashboard

@@ -112,7 +112,7 @@ const CommunitySafetyPortal = () => {
           </Badge>
         </div>
         {/* Quick Home FAB */}
-        <div className="fixed bottom-4 right-4 z-50">
+        <div className="fixed bottom-24 right-4 z-40">
           <Link to="/">
             <Button variant="secondary" className="shadow-lg" aria-label="Home">
               Home
